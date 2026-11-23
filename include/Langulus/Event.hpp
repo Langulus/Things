@@ -683,12 +683,14 @@ namespace Langulus::CTTI
    //TODO the flow's time units and relative timestamps. this will make flows much
    //TODO more deterministic when serialized as well. or maybe not - maybe just serialize events as recipes, 
    //TODO so they are recreated at their own time, etc. etc,. lots to discuss here
-   template<CT::Event E>
+   template<class E> requires Exact<Decay<E>, Langulus::Event>
    struct SerializationRule<Annies::Text, E> {
       using S = Serializer<Annies::Text>;
       using Context = typename S::Context;
 
-      static void Serialize(E const& event, Annies::Text& out, Context*) {
+      static void Serialize(ConstAll<E&> may_be_sparse, Annies::Text& out, Context*) {
+         auto& event = DenseCast(may_be_sparse);
+         
          out += event.GetEvent();
          out += Serial::OpenScope.Token;
 

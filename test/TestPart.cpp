@@ -8,7 +8,7 @@
 #include "Common.hpp"
 
 
-SCENARIO("Testing Part", "[part]") {
+SCENARIO("Testing Part") {
    WHEN("Dynamically casting to/from part pointers") {
       TestUnit1 t1;
       TestUnit2 t2;

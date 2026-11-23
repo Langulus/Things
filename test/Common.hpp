@@ -6,12 +6,16 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
 #pragma once
+#include <Langulus/Logger.hpp>
 #include <Langulus/Thing.hpp>
 #include <Langulus/Part.hpp>
 #include <Langulus/Testing.hpp>
+#include <Langulus/Code.hpp>
 
 using namespace Langulus;
+using Things::Thing;
 using Things::Part;
+using Flow::Code;
 
 /// A part implementation for testing                                         
 class TestUnit1 final : public Part {

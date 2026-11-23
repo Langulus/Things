@@ -8,6 +8,6 @@
 #include "Common.hpp"
 
 
-SCENARIO("Testing external modules", "[module]") {
+SCENARIO("Testing external modules") {
 
 }

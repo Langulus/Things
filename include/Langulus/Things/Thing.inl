@@ -469,7 +469,7 @@ namespace Langulus::Things
 
       // Implicitly add a parent tag to descriptor if one isn't         
       // already added - it will be stripped later, when normalizing    
-      // the descriptor when producing the item from a factory          
+      // the descriptor while producing the item in a factory.          
       Tags::Parent parent;
       if (not descriptor.ExtractTag<Tags::Parent>(parent)) {
          parent.Assign(this).EnablePast();
@@ -556,10 +556,10 @@ namespace Langulus::Things
          // Data is not abstract, nor has a producer, so just make it   
          // right here if possible, passing the descriptor over, if     
          // such constructor is reflected. If it's a part, its          
-         // descriptor is resposible for registering it with the parent 
-         // via the Tags::Parent tag                                    
+         // constructor and descriptor are resposible for registering   
+         // it with the parent via the Tags::Parent tag.                
          auto creator = Verbs::Create{descriptor};
-         if (creator.RunUnary())
+         if (creator.Run())
             return Abandon(creator.GetOutput());
       }
 

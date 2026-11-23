@@ -8,10 +8,10 @@
 #include "Common.hpp"
 
 
-SCENARIO("Testing dynamic composition", "[composition]") {
+SCENARIO("Testing dynamic composition") {
 
 }
 
-SCENARIO("Testing static composition", "[composition]") {
+SCENARIO("Testing static composition") {
 
 }

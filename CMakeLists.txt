@@ -48,5 +48,5 @@ target_compile_definitions(LangulusThings
 
 if(LANGULUS_OPTION_TESTING)
    enable_testing()
-   #add_subdirectory(test)
+   add_subdirectory(test)
 endif()

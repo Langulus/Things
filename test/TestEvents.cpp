@@ -5,13 +5,16 @@
 ///                                                                           
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
-#include <Langulus/Things/Event.hpp>
+#include "Common.hpp"
+#include <Langulus/Event.hpp>
 #include <Langulus/Math/Vector.hpp>
 #include <Langulus/Verbs/Add.hpp>
-#include "Common.hpp"
+#include <Langulus/Testing/Dumping.hpp>
 
 
-SCENARIO("Testing Event", "[event]") {
+SCENARIO("Testing Event") {
+   static MemoryState memoryState;
+
    (void) MetaDataOf<Event>();
    (void) MetaDataOf<EventState>();
    (void) MetaTagOf<Tags::X>();
@@ -25,10 +28,10 @@ SCENARIO("Testing Event", "[event]") {
          " Event(Keys::A, EventState::Begin, Data(X(666),   Y(999))),"
          " Event(Keys::D, EventState::End,   Data(X(666+1), Y(999+1))))";
 
-      Many const required = Verbs::Create { Many::Wrap<Event>(
-         Keys::A {EventState::Begin, Many::Wrap<Tag>(Tags::X {666_real}, Tags::Y { 999_real})},
-         Keys::D {EventState::End,   Many::Wrap<Tag>(Tags::X {667_real}, Tags::Y {1000_real})}
-      )};
+      Many const required = Verbs::Create {
+         Keys::A {EventState::Begin, Tags::X {666_real}, Tags::Y { 999_real}},
+         Keys::D {EventState::End,   Tags::X {667_real}, Tags::Y {1000_real}}
+      };
 
       WHEN("Parsed") {
          const auto parsed = code.Parse();
@@ -45,8 +48,8 @@ SCENARIO("Testing Event", "[event]") {
          " D(EventState::End,   Data(X(666+1), Y(999+1))))";
 
       Many const required = Verbs::Create {
-         Keys::A {EventState::Begin, Many::Wrap<Tag>(Tags::X {666_real}, Tags::Y { 999_real})},
-         Keys::D {EventState::End,   Many::Wrap<Tag>(Tags::X {667_real}, Tags::Y {1000_real})}
+         Keys::A {EventState::Begin, Tags::X {666_real}, Tags::Y { 999_real}},
+         Keys::D {EventState::End,   Tags::X {667_real}, Tags::Y {1000_real}}
       };
 
       WHEN("Parsed") {
@@ -55,4 +58,7 @@ SCENARIO("Testing Event", "[event]") {
          REQUIRE(parsed == required);
       }
    }
+
+   REQUIRE(memoryState.Assert());
+   REQUIRE_FALSE(Allocator::CollectGarbage());
 }

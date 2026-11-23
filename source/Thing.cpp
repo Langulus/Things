@@ -5,6 +5,7 @@
 ///                                                                           
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
+#include <Langulus/Logger.hpp>
 #include <Langulus/Thing.hpp>
 #include <Langulus/Temporal.hpp>
 #include <Langulus/Profiler.hpp>
@@ -169,7 +170,15 @@ namespace Langulus::Things
 
    /// Destroy the thing                                                      
    Thing::~Thing() {
-      // First stage destruction that severs all connections            
+      // It is quite possible that parent still holds a reference to    
+      // this Thing at time of destruction, if this is on the stack.    
+      // Essentially, we might be destroying a local Thing variable     
+      // while going out of scope, but parent is still pointing to it.  
+      // In those rare cases, make sure that we unregister from parent. 
+      if (GetReferences() > 1 and mOwner)
+         mOwner->template RemoveChild<false>(this);
+
+      // First stage destruction that severs all connections.           
       // If Thing was on the stack, this will be the first time it's    
       // called. If it was on the managed heap, it would've been called 
       // from the Reference routine                                     
@@ -206,19 +215,21 @@ namespace Langulus::Things
 
    /// This is used for first-stage destruction, severing ties to avoid       
    /// circular dependencies. After this runs, there should be only one       
-   /// reference remaining for this Thing                                     
+   /// hierarchical reference remaining for this Thing.                       
    void Thing::Teardown() {
       THINGS_VERBOSE_SELF_TAB(
          "Teardown initiated at ", GetReferences(), " uses...");
 
-      // Reset owner, so that only one reference to this Thing remains  
-      // in the hierarchy: the owner's mChildren                        
+      // Decouple from owner, and dereference it.                       
+      // Note that we're not allowed to remove from parent list,        
+      // because that might cause self-destruction and a plethora       
+      // of other problems.                                             
       mOwner.Reset();
 
       // Tags might be exposing members in parts. Make sure we          
       // dereference those first, so that parts have as small number of 
-      // references as possible                                         
-      THINGS_VERBOSE_SELF("Tearing off tags (name might change)");
+      // references as possible.                                        
+      THINGS_VERBOSE_SELF("Tearing down tags (name might change)");
       mTags.Reset();
 
       // Decouple all parts from this owner because parts might get     
@@ -226,7 +237,6 @@ namespace Langulus::Things
       // the Parts were created on the stack.                           
       // If they still have owners, they will attempt to Decouple in    
       // Part::~Part from already destroyed mPartsList/Ambiguous        
-      mPartsAmbiguous.Reset();
       for (auto part : mPartsList) {
          THINGS_VERBOSE_SELF(
             "Tearing off part ", part, " at ", part->GetReferences(), " uses...");
@@ -245,6 +255,10 @@ namespace Langulus::Things
 
       if (not mRuntime.IsPinned())
          mRuntime.Reset();
+
+      // This can potentially destroy parts (very unlikely though),     
+      // so it is best to reset it last.                                
+      mPartsAmbiguous.Reset();
 
       THINGS_VERBOSE_SELF("Teardown complete: ", GetReferences(), " uses remain");
    }

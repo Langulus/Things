@@ -1,10 +1,9 @@
-file(GLOB_RECURSE
-	LANGULUS_THINGS_TEST_SOURCES 
-	LIST_DIRECTORIES FALSE CONFIGURE_DEPENDS
-	*.cpp
-)
-
 add_langulus_test(LangulusThingsTest
-	SOURCES		${LANGULUS_THINGS_TEST_SOURCES}
-	LIBRARIES	LangulusThings
+   SOURCES     TestComposition.cpp
+               TestEvents.cpp
+               TestPart.cpp
+               TestRuntime.cpp
+               #TestTemporal.cpp
+               TestThing.cpp
+   LIBRARIES   LangulusThings
 )

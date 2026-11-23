@@ -5,6 +5,7 @@
 ///                                                                           
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
+#include <Langulus/Logger.hpp>
 #include <Langulus/Part.hpp>
 #include <Langulus/Temporal.hpp>
 #include <Langulus/Thing.hpp>
@@ -23,9 +24,37 @@ using namespace Langulus::Things;
 
 /// Part destructor decouples part from all owners                            
 Part::~Part() {
-   for (auto entity : ::std::as_const(mOwners))
-      const_cast<Thing*>(entity)->RemovePart<false>(this);
+   // It is quite possible that parent still holds a reference to       
+   // this Part at time of destruction, if this is on the stack.        
+   // Essentially, we might be destroying a local Part variable         
+   // while going out of scope, but parent is still pointing to it.     
+   // In those rare cases, make sure that we unregister from parent.    
+   /// @attention notice it is 2 references, beacause each Thing        
+   /// references Parts twice!                                          
+   if (GetReferences() > 2 and mOwners) {
+      for (auto entity : ::std::as_const(mOwners))
+         const_cast<Thing*>(entity)->RemovePart<false>(this);
+   }
+
+   LglsAssumeDev(GetReferences() <= 1,
+      "Can't teardown while this Part is still used", " in ",
+      GetReferences(), " places"
+   );
 }
+   
+/// This is used for first-stage destruction, severing ties to avoid          
+/// circular dependencies. After this runs, there should be only one          
+/// hierarchical reference remaining for this Part.                           
+void Part::Teardown() {
+   // Decouple from owners, and dereference it.                         
+   // Note that we're not allowed to remove from part list,             
+   // because that might cause self-destruction and a plethora          
+   // of other problems.                                                
+   mOwners.Reset();
+}
+     
+/// Refresh part on environment change                                        
+void Part::Refresh() {}
 
 /// Default part selection simply relays to the owner                         
 ///   @param verb the selection verb                                          
@@ -75,9 +104,6 @@ bool Part::CompareDescriptor(Neat const& descriptor) const {
 auto Part::GetOwners() const noexcept -> Hierarchy const& {
    return mOwners;
 }
-     
-/// Refresh part on environment change                                        
-void Part::Refresh() {}
 
 /// Get the runtime                                                           
 ///   @attention assumes parts are correctly coupled and coupling to          

@@ -47,6 +47,7 @@ namespace Langulus::Things
 
       void Select(Verb&);
 
+      virtual void Teardown();
       virtual void Refresh();
 
       auto GetRuntime() const noexcept -> Runtime*;

@@ -11,6 +11,25 @@
 
 namespace Langulus::Things
 {
+   /// First stage destruction                                                
+   LANGULUS(INLINED)
+   void File::Teardown() {
+      mFilePath.Reset();
+      mParentDirectory = {};
+      mFileName = {};
+      mFileExtension = {};
+      
+      Part::Teardown();
+   }
+
+   /// First stage destruction                                                
+   LANGULUS(INLINED)
+   void Folder::Teardown() {
+      mFolderPath.Reset();
+
+      Part::Teardown();
+   }
+
    /// Get the current working path (where the main exe was executed)         
    ///   @return the path                                                     
    LANGULUS(INLINED)

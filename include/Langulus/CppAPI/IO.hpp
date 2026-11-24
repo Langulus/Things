@@ -59,6 +59,8 @@ namespace Langulus::Things
       Token mFileExtension;
 
    public:
+      virtual void Teardown() override;
+
       virtual auto ReadAs        (DMeta)       const -> Many = 0;
       virtual auto RelativeFile  (Path const&) const -> Ref<Things::File> = 0;
       virtual auto RelativeFolder(Path const&) const -> Ref<Things::Folder> = 0;
@@ -132,6 +134,7 @@ namespace Langulus::Things
    public:
       virtual auto RelativeFile  (Path const&) const -> Ref<Things::File> = 0;
       virtual auto RelativeFolder(Path const&) const -> Ref<Things::Folder> = 0;
+      virtual void Teardown() override;
 
       auto Exists()        const noexcept -> bool;
       auto IsReadOnly()    const noexcept -> bool;

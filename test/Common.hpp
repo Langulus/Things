@@ -26,8 +26,8 @@ public:
 
    TestUnit1() : Downcastable {this} {}
 
-   TestUnit1(Neat const& describe) : Downcastable {this} {
-      Couple(describe);
+   TestUnit1(Describe&& describe) : Downcastable {this} {
+      Couple(describe.what);
    }
 
    ~TestUnit1() {
@@ -46,8 +46,8 @@ public:
 
    TestUnit2() : Downcastable {this} {}
 
-   TestUnit2(Neat const& describe) : Downcastable {this} {
-      Couple(describe);
+   TestUnit2(Describe&& describe) : Downcastable {this} {
+      Couple(describe.what);
    }
 
    ~TestUnit2() {

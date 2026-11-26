@@ -148,7 +148,7 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
          REQUIRE(root.GetChildren().IsEmpty());
          REQUIRE(root.GetParts().GetCount() == 1);
          REQUIRE(root.GetTags().IsEmpty());
-         REQUIRE(root.GetReferences() == 1);
+         REQUIRE(root.GetReferences() == 2); // Owned once because it's on the stack, and once being referred as an owner of part
 
          auto it = root.GetParts().begin();
          REQUIRE(it->GetType() == MetaOf<TestUnit1>());

@@ -192,7 +192,7 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
       }
 
       WHEN("Set a name tag") {
-         auto tag = root.AddTag(Tags::Name {"Dimo"});
+         auto tag = root.AddTag(Tags::Name {"Dimo"_txt});
 
          REQUIRE(tag != nullptr);
 
@@ -212,7 +212,7 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
          auto it = root.GetTags().begin();
          REQUIRE(it->GetKey() == MetaOf<Tags::Name>());
          REQUIRE(it->GetVal().GetCount() == 1);
-         REQUIRE(it->GetVal()[0] == Tags::Name {"Dimo"});
+         REQUIRE(it->GetVal()[0] == Tags::Name {"Dimo"_txt});
          REQUIRE(&(it->GetVal()[0]) == tag);
       }
    }
@@ -221,19 +221,19 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
       for (int repeat = 0; repeat != 10; ++repeat) {
          Logger::Special("Start: Creating a Thing by descriptor");
          TestType descriptor {
-            Tags::Name {"Root"},
+            Tags::Name {"Root"_txt},
             Recipe::For<Runtime>(),
             Recipe::For<Temporal>(),
             Recipe::For<TestUnit1>(),
             Recipe::For<TestUnit2>(),
             Recipe::For<Thing>(
-               Tags::Name {"Child1"},
+               Tags::Name {"Child1"_txt},
                Recipe::For<TestUnit1>(),
                Recipe::For<TestUnit2>(),
-               Recipe::For<Thing>(Tags::Name {"GrandChild1"}),
-               Recipe::For<Thing>(Tags::Name {"GrandChild2"})
+               Recipe::For<Thing>(Tags::Name {"GrandChild1"_txt}),
+               Recipe::For<Thing>(Tags::Name {"GrandChild2"_txt})
             ),
-            Recipe::For<Thing>(Tags::Name {"Child2"})
+            Recipe::For<Thing>(Tags::Name {"Child2"_txt})
          };
 
          Thing root {Describe(descriptor)};

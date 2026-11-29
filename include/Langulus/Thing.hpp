@@ -18,6 +18,30 @@
 #include <Langulus/Verbs/Create.hpp>
 #include <Langulus/Verbs/Select.hpp>
 
+#define LglsVerboseEnabled 1
+#include <Langulus/Logger/ToggleVerbose.hpp>
+
+#define LglsVerboseThing(...) \
+   LglsVerbose(Verbose, *this, ": ", __VA_ARGS__)
+
+#define LglsVerboseThingScoped(...) \
+   LglsVerboseScoped(Verbose, *this, ": ", __VA_ARGS__)
+
+
+namespace Langulus::Things
+{
+   struct Thing;
+}
+
+namespace Langulus::CT
+{
+   template<class...T>
+   concept Thing = (::std::is_same_v<Decay<T>, Things::Thing> and ...);
+}
+
+LANGULUS_MORPHISM_CONCEPT_CUSTOM(CT::Thing, {
+   return DenseCast(from).operator Annies::Text();
+}, Annies::Text);
 
 namespace Langulus::Things
 {
@@ -142,8 +166,8 @@ namespace Langulus::Things
       LANGULUS_API(THINGS)
       bool operator == (Thing const&) const;
 
-      //LANGULUS_API(THINGS)
-      //explicit operator Text() const;
+      LANGULUS_API(THINGS)
+      explicit operator Text() const;
 
 
       ///                                                                     
@@ -155,7 +179,8 @@ namespace Langulus::Things
       auto CreateFlow() -> Temporal*;
 
       auto CreateChild(auto&&...arguments) -> Ref<Thing> {
-         THINGS_VERBOSE_SELF_TAB("Producing child (at ", GetReferences(), " references): ");
+         LglsVerboseThingScoped(
+            "Producing child (at ", GetReferences(), " references): ");
          Ref<Thing> newThing;
          newThing.New(this, Neat {LglsFwd(arguments)...});
          return newThing;
@@ -313,25 +338,6 @@ namespace Langulus::Things
       Text GetName() const;
    };
 }
-
-
-/// MARK: Morphisms                                                           
-/// Convert to text, by writing a short name or address                       
-LANGULUS_MORPHISM_CUSTOM(Things::Thing, {
-   const auto name = from.GetName();
-   if (name)
-      return '#' + name;
-   return Annies::Text::Mention(from);
-}, Annies::Text);
-
-/// ...even if encountered by pointer                                         
-LANGULUS_MORPHISM_CUSTOM(Things::Thing*, {
-   const auto name = from->GetName();
-   if (name)
-      return '#' + name;
-   return Annies::Text::Mention(from);
-}, Annies::Text);
-
 
 static_assert(    ::Langulus::CT::Convertible<::Langulus::Things::Thing, ::Langulus::Annies::Text>);//TODO move these to test
 static_assert(    ::Langulus::CT::Convertible<::Langulus::Things::Thing*, ::Langulus::Annies::Text>);
@@ -1000,3 +1006,8 @@ namespace Langulus::Things
 #endif
 
 #include "Things/Thing.inl"
+
+#include <Langulus/Logger/DisableVerbose.hpp>
+
+#undef LglsVerboseThing
+#undef LglsVerboseThingScoped

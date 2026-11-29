@@ -12,6 +12,15 @@
 #include <Langulus/CppAPI/AI.hpp>
 #include <Langulus/Things/Hierarchy-Gather.inl>
 
+#define LglsVerboseEnabled 1
+#include <Langulus/Logger/ToggleVerbose.hpp>
+
+#define LglsVerboseThing(...) \
+   LglsVerbose(Verbose, *this, ": ", __VA_ARGS__)
+
+#define LglsVerboseThingScoped(...) \
+   LglsVerboseScoped(Verbose, *this, ": ", __VA_ARGS__)
+
 
 namespace Langulus::Things
 {
@@ -237,19 +246,19 @@ namespace Langulus::Things
       if (not mismatch) {
          // We're not seeking an entity, but components/tags          
          if (selectedTags) {
-            THINGS_SELECTION_VERBOSE_SELF(Logger::Green,
+            LglsVerboseThing(Logger::Green,
                "Tag(s) selected: ", selectedTags);
             verb << selectedTags;
          }
 
          if (selectedParts) {
-            THINGS_SELECTION_VERBOSE_SELF(Logger::Green,
+            LglsVerboseThing(Logger::Green,
                "Part(s) selected: ", selectedParts);
             verb << selectedParts;
          }
 
          if (selectedThings) {
-            THINGS_SELECTION_VERBOSE_SELF(Logger::Green,
+            LglsVerboseThing(Logger::Green,
                "Entity(s) selected: ", selectedThings);
             verb << selectedThings;
          }

@@ -10,32 +10,41 @@
 #include <Langulus/Temporal.hpp>
 #include <Langulus/Profiler.hpp>
 
+#define LglsVerboseEnabled 1
+#include <Langulus/Logger/ToggleVerbose.hpp>
+
+#define LglsVerboseThing(...) \
+   LglsVerbose(Verbose, *this, ": ", __VA_ARGS__)
+
+#define LglsVerboseThingScoped(...) \
+   LglsVerboseScoped(Verbose, *this, ": ", __VA_ARGS__)
+
 
 namespace Langulus::Things
 {
    /// Default-constructor, always creates a parentless root thing            
    Thing::Thing() {
-      THINGS_VERBOSE_SELF("Created (root, ", GetReferences(), " references)");
+      LglsVerboseThing("Created (root, ", GetReferences(), " references)");
    }
    
    /// Descriptor-constructor                                                 
    ///   @param describe instructions for creating the thing                  
    Thing::Thing(Describe&& describe) {
       if (describe) {
-         THINGS_VERBOSE_SELF_TAB("Creating from descriptor: ", describe.what);
+         LglsVerboseThingScoped("Creating from descriptor: ", describe.what);
          Many unused_sideeffects;
          CreateInner(unused_sideeffects, describe.what);
       }
 
       if (mOwner) {
-         THINGS_VERBOSE_SELF(
+         LglsVerboseThing(
             "Created as child to ", mOwner,
             " (", GetReferences(), " references; parent now has ",
             mOwner->GetReferences(), " references)"
          );
       }
       else {
-         THINGS_VERBOSE_SELF(
+         LglsVerboseThing(
             "Created (root, ", GetReferences(), " references)"
          );
       }
@@ -47,7 +56,7 @@ namespace Langulus::Things
    Thing::Thing(Thing* parent, Neat const& descriptor)
       : mOwner {parent}
    {
-      THINGS_VERBOSE_SELF_TAB("Created manually");
+      LglsVerboseThingScoped("Created manually");
 
       if (parent) {
          parent->AddChild<false>(this);
@@ -62,14 +71,14 @@ namespace Langulus::Things
       }
 
       if (mOwner) {
-         THINGS_VERBOSE_SELF(
+         LglsVerboseThing(
             "Created as child to ", mOwner,
             " (", GetReferences(), " references; parent now has ",
             mOwner->GetReferences(), " references)"
          );
       }
       else {
-         THINGS_VERBOSE_SELF(
+         LglsVerboseThing(
             "Created (root, ", GetReferences(), " references)"
          );
       }
@@ -101,7 +110,7 @@ namespace Langulus::Things
       if (other.mOwner)
          other.mOwner->RemoveChild(&other);
 
-      THINGS_VERBOSE_SELF("Moved from ", other);
+      LglsVerboseThing("Moved from ", other);
    }
    
    /// Move constructor                                                       
@@ -127,7 +136,7 @@ namespace Langulus::Things
       if (other->mOwner)
          other->mOwner->RemoveChild(&other.what);
 
-      THINGS_VERBOSE_SELF("Moved from ", *other);
+      LglsVerboseThing("Moved from ", *other);
    }
 
    /// Abandon constructor                                                    
@@ -153,7 +162,7 @@ namespace Langulus::Things
       if (other->mOwner)
          other->mOwner->RemoveChild(&other.what);
 
-      THINGS_VERBOSE_SELF("Abandoned from ", *other);
+      LglsVerboseThing("Abandoned from ", *other);
    }
 
    /// Clone constructor                                                      
@@ -165,7 +174,7 @@ namespace Langulus::Things
       TODO();
       //TODO clone flow and runtime if pinned, recreate modules if new runtime, 
       //TODO recreate parts and tags, then recreate children
-      THINGS_VERBOSE_SELF("Cloned from ", *other);
+      LglsVerboseThing("Cloned from ", *other);
    }
 
    /// Destroy the thing                                                      
@@ -190,9 +199,9 @@ namespace Langulus::Things
       );
 
       // Destroy the entire herarchy under this Thing                   
-      THINGS_VERBOSE_SELF_TAB("Destroying...");
+      LglsVerboseThingScoped("Destroying...");
 
-      #if THINGS_VERBOSE_ENABLED()
+      #if LglsVerboseEnabled
          for (auto& child : mChildren) {
             if (child->GetReferences() != 1) {
                Logger::Warning(
@@ -217,7 +226,7 @@ namespace Langulus::Things
    /// circular dependencies. After this runs, there should be only one       
    /// hierarchical reference remaining for this Thing.                       
    void Thing::Teardown() {
-      THINGS_VERBOSE_SELF_TAB(
+      LglsVerboseThingScoped(
          "Teardown initiated at ", GetReferences(), " uses...");
 
       // Decouple from owner, and dereference it.                       
@@ -229,7 +238,7 @@ namespace Langulus::Things
       // Tags might be exposing members in parts. Make sure we          
       // dereference those first, so that parts have as small number of 
       // references as possible.                                        
-      THINGS_VERBOSE_SELF("Tearing down tags (name might change)");
+      LglsVerboseThing("Tearing down tags (name might change)");
       mTags.Reset();
 
       // Decouple all parts from this owner because parts might get     
@@ -238,7 +247,7 @@ namespace Langulus::Things
       // If they still have owners, they will attempt to Decouple in    
       // Part::~Part from already destroyed mPartsList/Ambiguous        
       for (auto part : mPartsList) {
-         THINGS_VERBOSE_SELF(
+         LglsVerboseThing(
             "Tearing off part ", part, " at ", part->GetReferences(), " uses...");
          part->mOwners.Erase(this);
 
@@ -260,7 +269,7 @@ namespace Langulus::Things
       // so it is best to reset it last.                                
       mPartsAmbiguous.Reset();
 
-      THINGS_VERBOSE_SELF("Teardown complete: ", GetReferences(), " uses remain");
+      LglsVerboseThing("Teardown complete: ", GetReferences(), " uses remain");
    }
 
    /// Compare two entities                                                   
@@ -557,7 +566,7 @@ namespace Langulus::Things
       for (auto child : mChildren)
          child->ResetRuntime(*mRuntime);
 
-      THINGS_VERBOSE_SELF("New runtime: ", &*mRuntime);
+      LglsVerboseThing("New runtime: ", *mRuntime);
       return *mRuntime;
    }
 
@@ -574,7 +583,7 @@ namespace Langulus::Things
       for (auto child : mChildren)
          child->ResetFlow(*mFlow);
 
-      THINGS_VERBOSE_SELF("New flow: ", *mFlow);
+      LglsVerboseThing("New flow: ", *mFlow);
       return *mFlow;
    }
 
@@ -602,6 +611,14 @@ namespace Langulus::Things
       const auto instance = mRuntime->InstantiateModulePath(path, descriptor);
       LglsAssert(instance, "Missing module");
       return instance;
+   }
+
+   /// Serialize temporal as debug string                                     
+   Thing::operator Text() const {
+      const auto name = GetName();
+      if (name)
+         return '#' + name;
+      return Annies::Text::Mention(this);
    }
 }
 

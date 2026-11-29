@@ -51,6 +51,7 @@ namespace Langulus::Things
    void Thing::CreateInner(Many& output, T const& stuff) {
       if constexpr (CT::Deep<T>) {
          // Nest if deep                                                
+         LglsVerboseThingScoped("Nesting descriptor: ", stuff);
          stuff.ForEachDeep(
             [this, &output](Tag const& tag) {
                output << AddTag(tag);
@@ -58,9 +59,6 @@ namespace Langulus::Things
             [this, &output](Recipe const& recipe) {
                CreateInner(output, recipe);
             },
-            /*[this, &output](Neat const& neat) {//should be broken apart into the other things
-               CreateInner(output, neat);
-            },*/
             [this, &output](DMeta const& type) {
                CreateInner(output, type);
             }
@@ -92,30 +90,32 @@ namespace Langulus::Things
       }
       else if constexpr (CT::Recipe<T>) {
          // Instantiate a type, with charge and arguments               
+         const auto target = stuff.GetTarget();
          const auto count = static_cast<int>(std::ceil(stuff.GetCharge().mass));
          const Neat tidy {stuff.GetDescriptor()};
          for (int i = 0; i < count; ++i) {
             if (count != 1) {
-               THINGS_CREATION_VERBOSE_SELF(Logger::Yellow,
-                  "Charged creation - creating ", i + 1, " of ", count
+               LglsVerboseThingScoped(Logger::Yellow,
+                  "Charged creation - creating ", i + 1, " of ", count, " ",
+                  target.GetShortestUnambiguousToken(), "(s)"
                );
             }
 
-            if (stuff.template Is<Thing>()) {
+            if (target.Is(MetaDataOf<Thing>())) {
                // Instantiate a child Thing                             
                output << CreateChild(tidy);
             }
-            else if (stuff.template Is<Runtime>()) {
+            else if (target.Is(MetaDataOf<Runtime>())) {
                // Instantiate a runtime                                 
                output << CreateRuntime();
             }
-            else if (stuff.template Is<Temporal>()) {
+            else if (target.Is(MetaDataOf<Temporal>())) {
                // Instantiate a temporal flow                           
                output << CreateFlow();
             }
-            else if (stuff.template CastsTo<Module>()) {
+            else if (target.CastsTo(MetaDataOf<Module>())) {
                // Instantiate a module from the runtime                 
-               auto dependency = mRuntime->GetDependency(stuff.GetType());
+               auto dependency = mRuntime->GetDependency(target);
                output << mRuntime->InstantiateModule(dependency, tidy);
             }
             else {
@@ -146,10 +146,10 @@ namespace Langulus::Things
 
                entity->mOwner = this;
                entity->mRefreshRequired = true;
-               THINGS_VERBOSE_SELF(entity, "'s owner overwritten");
+               LglsVerboseThing(entity, "'s owner overwritten");
             }
 
-            THINGS_VERBOSE_SELF(entity, " added as child");
+            LglsVerboseThing(entity, " added as child");
          }
       }
 
@@ -172,10 +172,10 @@ namespace Langulus::Things
             if (entity->mOwner == this) {
                entity->mOwner = nullptr;
                entity->mRefreshRequired = true;
-               THINGS_VERBOSE_SELF(entity, "'s owner overwritten");
+               LglsVerboseThing(entity, "'s owner overwritten");
             }
 
-            THINGS_VERBOSE_SELF(entity, " removed from children");
+            LglsVerboseThing(entity, " removed from children");
          }
       }
 
@@ -253,7 +253,7 @@ namespace Langulus::Things
       }
 
       // Log self before part being added, it might change name         
-      THINGS_VERBOSE_SELF("");
+      LglsVerboseThing("");
 
       if constexpr (TWOSIDED) {
          #if LANGULUS(SAFE)
@@ -267,7 +267,7 @@ namespace Langulus::Things
       AddPartBases(part, meta);
       mRefreshRequired = true;
 
-      THINGS_VERBOSE(
+      LglsVerboseThing(
          part, " added as part (now at ", GetReferences(), " references)");
       return 1;
    }
@@ -293,7 +293,7 @@ namespace Langulus::Things
 
          // Notify all other parts about the environment change         
          mRefreshRequired = true;
-         THINGS_VERBOSE_SELF(part, " removed from parts");
+         LglsVerboseThing(part, " removed from parts");
 
          // Dereference (and eventually destroy) part                   
          RemovePartBases(part, meta);
@@ -324,7 +324,7 @@ namespace Langulus::Things
          mPartsList.Reset();
          mPartsAmbiguous.Reset();
          mRefreshRequired = true;
-         THINGS_VERBOSE_SELF("All ", removed, " parts were removed");
+         LglsVerboseThing("All ", removed, " parts were removed");
          return removed;
       }
       else {
@@ -462,7 +462,7 @@ namespace Langulus::Things
       const DMeta producer = type.GetProducer();
       Recipe descriptor = recipe;
 
-      THINGS_VERBOSE_SELF(
+      LglsVerboseThing(
          "Acting as producer context for making `", 
          type, "` (at ", GetReferences(), " references)"
       );
@@ -474,7 +474,7 @@ namespace Langulus::Things
       if (not descriptor.ExtractTag<Tags::Parent>(parent)) {
          parent.Assign(this).EnablePast();
          descriptor << parent;
-         THINGS_VERBOSE_SELF(
+         LglsVerboseThing(
             "Referenced as Tags::Parent (now at ",
             GetReferences(), " references)"
          );

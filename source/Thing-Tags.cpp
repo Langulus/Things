@@ -9,6 +9,15 @@
 #include <Langulus/Thing.hpp>
 #include <Langulus/Things/Hierarchy-Seek.inl>
 
+#define LglsVerboseEnabled 1
+#include <Langulus/Logger/ToggleVerbose.hpp>
+
+#define LglsVerboseThing(...) \
+   LglsVerbose(Verbose, *this, ": ", __VA_ARGS__)
+
+#define LglsVerboseThingScoped(...) \
+   LglsVerboseScoped(Verbose, *this, ": ", __VA_ARGS__)
+
 
 namespace Langulus::Things
 {
@@ -99,7 +108,7 @@ namespace Langulus::Things
 
       found = mTags.Merge(tmeta, TagList {tag});
       mRefreshRequired = true;
-      THINGS_VERBOSE_SELF(tag, " added");
+      LglsVerboseThing(tag, " added");
       return found.GetVal().Get();
    }
 
@@ -111,7 +120,7 @@ namespace Langulus::Things
       if (found) {
          size_t const removed = found.GetVal().GetCount();
          mTags.Erase(found);
-         THINGS_VERBOSE_SELF(tag, " removed");
+         LglsVerboseThing(tag, " removed");
          mRefreshRequired = true;
          return removed;
       }
@@ -127,7 +136,7 @@ namespace Langulus::Things
       if (found) {
          const auto removed = found.GetVal().Erase(tag);
          if (removed) {
-            THINGS_VERBOSE_SELF(tag, " removed");
+            LglsVerboseThing(tag, " removed");
             mRefreshRequired = true;
             return removed;
          }

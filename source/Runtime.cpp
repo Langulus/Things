@@ -58,11 +58,8 @@
    //TODO
 #endif
 
-#if 0
-   #define VERBOSE(...) Logger::Info(__VA_ARGS__)
-#else
-   #define VERBOSE(...) LANGULUS(NOOP)
-#endif
+#define LglsVerboseEnabled 1
+#include <Langulus/Logger/ToggleVerbose.hpp>
 
 namespace
 {
@@ -92,7 +89,7 @@ namespace
    ///   @param module the module instance to push                            
    ///   @param type the type to unregister the module as                     
    void RegisterAllBases(ModMap& map, Module* module, DMeta type) {
-      VERBOSE("Registering `", type, '`');
+      LglsVerbose(Info, "Registering `", type, '`');
       auto found = map.Find(type);
       if (found)
          found.GetVal().Insert(module);
@@ -121,7 +118,7 @@ namespace
       if (found) {
          auto& list = found.GetVal();
          if (list.Erase(module) and not list) {
-            VERBOSE("Unregistering `", type, '`');
+            LglsVerbose(Info, "Unregistering `", type, '`');
             (void) map.Erase(found);
             if (not map)
                map.Reset();
@@ -136,7 +133,7 @@ namespace Langulus::Things
    ///   @param owner the owner of the runtime                                
    Runtime::Runtime(Thing* owner) noexcept
       : mOwner {owner} {
-      VERBOSE(this, ": Initializing...");
+      LglsVerbose(Info, this, ": Initializing...");
 
       // Reflect fundamentals                                           
       /*(void)MetaDataOf<A::Number>();
@@ -225,12 +222,12 @@ namespace Langulus::Things
       (void)MetaDataOf<Things::UserModule>();
       (void)MetaDataOf<Things::User>();*/
 
-      VERBOSE(this, ": Initialized");
+      LglsVerbose(Info, this, ": Initialized");
    }
 
    /// Runtime destruction                                                    
    Runtime::~Runtime() {
-      VERBOSE(this, ": Shutting down...");
+      LglsVerbose(Info, this, ": Shutting down...");
 
       // First-stage destruction: tear down any potential circular      
       // references. This minimizes references and destroys no longer   
@@ -283,7 +280,7 @@ namespace Langulus::Things
          return const_cast<Module*>(foundModules[0]);
 
       // A module instance doesn't exist yet, so instantiate it         
-      VERBOSE(this, ": Module `", path, "` is not instantiated yet"
+      LglsVerbose(Info, this, ": Module `", path, "` is not instantiated yet"
          ", so attempting to create it...");
       const auto instance = InstantiateModule(library, d);
       if (not instance)
@@ -305,7 +302,7 @@ namespace Langulus::Things
          return const_cast<Module*>(foundModules[0]);
 
       // A module instance doesn't exist yet, so instantiate it         
-      VERBOSE(this, ": Module `", name, "` is not instantiated yet"
+      LglsVerbose(Info, this, ": Module `", name, "` is not instantiated yet"
          ", so attempting to create it...");
       const auto instance = InstantiateModule(library, d);
       if (not instance)
@@ -368,7 +365,7 @@ namespace Langulus::Things
       }
 
       // Done, if reached                                               
-      VERBOSE(this, ": Module `", info->mName,
+      LglsVerbose(Info, this, ": Module `", info->mName,
          "` registered with priority ", info->mPriority);
       return module;
    }

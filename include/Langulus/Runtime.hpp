@@ -25,14 +25,12 @@ namespace Langulus::Things
    /// create infinite nested subprocesses in any Thing. Each new runtime     
    /// will act as the environment for that Thing, as well as all of its      
    /// children, modules, parts, etc.                                         
-   ///                                                                        
    struct Runtime final {
       using DMeta = RTTI::DMeta;
       using ModMap = TMapUnsorted<DMeta, ModList>;
 
       ///                                                                     
       ///   Library handle                                                    
-      ///                                                                     
       class SharedLibrary {
          friend struct Runtime;
          
@@ -55,7 +53,7 @@ namespace Langulus::Things
          constexpr SharedLibrary() noexcept = default;
 
          /// Explicit abandon construction, for optimized containment         
-         ///   @param other - the library to abandon                          
+         ///   @param other the library to abandon                            
          SharedLibrary(Abandon<SharedLibrary>&& other) noexcept
             : mHandle          {other->mHandle}
             , mEntry           {other->mEntry}
@@ -153,11 +151,13 @@ namespace Langulus
    using Things::Runtime;
 }
 
-/// Convert to text, by writing a short name and address                      
-LANGULUS_MORPHISM_CUSTOM(Runtime, {
-   return Annies::Text::Mention(from);
-}, Annies::Text);
+namespace Langulus::CT
+{
+   template<class...T>
+   concept Runtime = (::std::is_same_v<Decay<T>, Things::Runtime> and ...);
+}
 
-LANGULUS_MORPHISM_CUSTOM(Runtime*, {
-   return Annies::Text::Mention(*from);
+/// Convert to text, by writing a short name and address                      
+LANGULUS_MORPHISM_CONCEPT_CUSTOM(CT::Runtime, {
+   return Annies::Text::Mention(DenseCast(from));
 }, Annies::Text);

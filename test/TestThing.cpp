@@ -319,27 +319,27 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
 
    GIVEN("A complex hierarchy with runtime, flow, parts, and tags") {
       TestType descriptor {
-         Tags::Name {"Root"},
+         Tags::Name {"Root"_txt},
          Recipe::For<Runtime>(),
          Recipe::For<Temporal>(),
          Recipe::For<TestUnit1>(),
          Recipe::For<TestUnit2>(),
          Recipe::For<Thing>(
-            Tags::Name {"Child1"},
+            Tags::Name {"Child1"_txt},
             Recipe::For<TestUnit1>(),
             Recipe::For<TestUnit2>(),
             Recipe::For<Thing>(
-               Tags::Name {"GrandChild1"}
+               Tags::Name {"GrandChild1"_txt}
             ),
             Recipe::For<Thing>(
-               Tags::Name {"GrandChild2"}
+               Tags::Name {"GrandChild2"_txt}
             )
          ),
          Recipe::For<Thing>(
-            Tags::Name {"Child2"}
+            Tags::Name {"Child2"_txt}
          ),
          Recipe::For<Thing>(
-            Tags::Name {"Child2"}
+            Tags::Name {"Child2"_txt}
          )
       };
 

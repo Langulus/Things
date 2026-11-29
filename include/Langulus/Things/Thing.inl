@@ -58,10 +58,10 @@ namespace Langulus::Things
             },
             [this, &output](Recipe const& recipe) {
                CreateInner(output, recipe);
-            },
+            }/*,
             [this, &output](DMeta const& type) {
                CreateInner(output, type);
-            }
+            }*/
          );
       }
       else if constexpr (Exact<T, DMeta>) {

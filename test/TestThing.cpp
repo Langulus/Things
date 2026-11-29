@@ -248,7 +248,9 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
          REQUIRE(root.GetParts().GetCount() == 2);
          REQUIRE(root.GetTags().GetCount() == 1);
          REQUIRE(root.GetName() == "Root");
-         REQUIRE(root.GetReferences() == 1);
+         REQUIRE(root.GetReferences() == 5); // Owned once cuz on the stack
+                                             // Owned once by Child1 + once by its descriptor
+                                             // Owned once by Child2 + once by its descriptor
 
          auto child1 = root.GetChildren()[0];
          REQUIRE(child1->GetOwner() == &root);

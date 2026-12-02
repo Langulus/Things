@@ -154,6 +154,19 @@ namespace Langulus
       /// Descriptor-construction                                             
       LANGULUS_API(THINGS) Event(Describe&&);
 
+      /// LOCAL (not upstream): access the stack members (type, state, time)
+      /// directly. Container's Get<T, N>() reads the payload's dimension  
+      /// instead, so any event with a payload (e.g. a window handle)      
+      /// asserted "Type mismatch" in SetEvent/SetTimestamp.                
+      template<class T, Annies::Cid ID>
+      T& StackRef() noexcept {
+         return this->Annies::Com::Stack<T, ID>::operator * ();
+      }
+      template<class T, Annies::Cid ID>
+      T const& StackRef() const noexcept {
+         return this->Annies::Com::Stack<T, ID>::operator * ();
+      }
+
       constexpr ~Event() noexcept {
          this->Destroy();
       }
@@ -177,27 +190,27 @@ namespace Langulus
 
       /// Set what this event is                                              
       void SetEvent(DMeta event) noexcept {
-         *Get<DMeta, 1>() = event;
+         StackRef<DMeta, 1>() = event;
       }
 
       /// What is happening in that event?                                    
       DMeta GetEvent() const noexcept {
-         return *Get<DMeta, 1>();
+         return StackRef<DMeta, 1>();
       }
    
       /// Set event state                                                     
       void SetEventState(EventState state) noexcept {
-         *Get<EventState, 2>() = state;
+         StackRef<EventState, 2>() = state;
       }
 
       /// What is this event's state?                                         
       EventState GetEventState() const noexcept {
-         return *Get<EventState, 2>();
+         return StackRef<EventState, 2>();
       }
 
       /// What is this a recipe for?                                          
       TimePoint GetTimestamp() const noexcept {
-         return *Get<TimePoint, 3>();
+         return StackRef<TimePoint, 3>();
       }
    
       /// Get the payload of the event                                        
@@ -287,7 +300,7 @@ namespace Langulus
    private:
       /// Set timestamp at which the event was generated                      
       void SetTimestamp(TimePoint t) noexcept {
-         *Get<TimePoint, 3>() = t;
+         StackRef<TimePoint, 3>() = t;
       }
    };
 
@@ -315,7 +328,7 @@ namespace Langulus
       namespace Langulus::Events { \
          EVENT::EVENT(Describe&& descriptor) { \
             SetEvent(MetaDataOf<EVENT>()); \
-            descriptor->ExtractData(*Get<EventState, 2>()); \
+            descriptor->ExtractData(StackRef<EventState, 2>()); \
             descriptor->ExtractTag<Tags::Data>(*this); \
          } \
       }
@@ -343,7 +356,7 @@ namespace Langulus
       namespace Langulus::Keys { \
          EVENT::EVENT(Describe&& descriptor) { \
             SetEvent(MetaDataOf<EVENT>()); \
-            descriptor->ExtractData(*Get<EventState, 2>()); \
+            descriptor->ExtractData(StackRef<EventState, 2>()); \
             descriptor->ExtractTag<Tags::Data>(*this); \
          } \
       }

@@ -496,6 +496,12 @@ namespace Langulus::Things
       else if (parent.IsMissing())
          parent << this;
 
+      // LOCAL (not upstream): inserting the parent tag into a recipe that
+      // already holds data of another type (e.g. Mesh(Box2)) deepens it and
+      // drops the recipe target ("nodata"), so producers ignore it.
+      if (not descriptor.GetTarget())
+         descriptor.SetTarget(type);
+
       if (producer) {
          // Data has a specific producer, we can narrow the required    
          // contexts for creation a lot                                 

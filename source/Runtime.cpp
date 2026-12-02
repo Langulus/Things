@@ -8,8 +8,6 @@
 #include <Langulus/Thing.hpp>
 #include <Langulus/TTable.hpp>
 #include <Langulus/Profiler.hpp>
-#include <Langulus/Annies/Iterators/Handles.hpp>
-//#include <Langulus/MetaOf.hpp>
 
 #include <Langulus/CppAPI/Art.hpp>
 #include <Langulus/CppAPI/Graphics.hpp>
@@ -27,6 +25,7 @@
 #include <Langulus/CppAPI/User.hpp>
 #include <Langulus/CppAPI/Economy.hpp>
 
+#include <Langulus/Annies/Iterators/Handles.hpp>
 #include <Langulus/Annies/Functional/Remove.hpp>
 #include <Langulus/Annies/Functional/Compare.hpp>
 #include <Langulus/Annies/Functional/Merge.hpp>

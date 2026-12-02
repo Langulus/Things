@@ -7,6 +7,7 @@
 ///                                                                           
 #pragma once
 #include "Image.hpp"
+#include <Langulus/Bytes.hpp>
 #include <Langulus/Math/Color.hpp>
 
 

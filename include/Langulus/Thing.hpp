@@ -7,6 +7,7 @@
 ///                                                                           
 #pragma once
 #include <Langulus/Text.hpp>
+#include <Langulus/Bytes.hpp>
 #include "Runtime.hpp"
 #include "Hierarchy.hpp"
 #include <Langulus/TPin.hpp>
@@ -18,6 +19,10 @@
 #include <Langulus/Verbs/Do.hpp>
 #include <Langulus/Verbs/Create.hpp>
 #include <Langulus/Verbs/Select.hpp>
+// LOCAL (not upstream): reflect Thing::Create/Select/... as abilities, so the
+// Flow executor can run `? create Thing(...)` in a Thing's context ("No ability
+// to create found for Thing" otherwise) - see LocalMemberAbilities.hpp
+#include <Langulus/LocalMemberAbilities.hpp>
 
 #define LglsVerboseEnabled 1
 #include <Langulus/Logger/ToggleVerbose.hpp>

@@ -71,7 +71,9 @@ namespace Langulus::Things
          return {};
       }
 
-      return flow->Push(Verbs::Do(Abandon(parsed)).In(this));
+      // LOCAL (not upstream): a single Many argument is an "ambiguous   
+      // construction" (asserts) - the parsed flow is the verb's argument
+      return flow->Push(Verbs::Do(Langulus::Piecewise, Abandon(parsed)).In(this));
    }
 
    /// Custom dispatcher.                                                     
@@ -148,6 +150,10 @@ namespace Langulus::Things
    void Thing::Create(Verb& verb) {
       if (verb)
          CreateInner(verb.GetOutput(), verb.GetRHS());
+      // LOCAL (not upstream): CreateInner fills the output directly, but 
+      // the verb was never marked done, so the executor reported a failure
+      if (verb.GetOutput())
+         verb.Done();
    }
 
    /// Pick something from the entity - children, tags, parts, modules        

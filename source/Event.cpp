@@ -21,8 +21,8 @@ namespace Langulus
 {
    /// Descriptor-construction                                                
    Event::Event(Describe&& describe) : Event {} {
-      LglsAssert(describe->ExtractData(*Get<DMeta, 1>()), "Invalid event");
-      describe->ExtractData(*Get<EventState, 2>());
+      LglsAssert(describe->ExtractData(StackRef<DMeta, 1>()), "Invalid event");
+      describe->ExtractData(StackRef<EventState, 2>());
       describe->ExtractTag<Tags::Data>(*this);
       SetTimestamp(SteadyClock::Now());
    }

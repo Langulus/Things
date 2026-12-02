@@ -49,7 +49,9 @@ namespace Langulus::Things
          // Decay triangles to points                                   
          result.mPrimitiveCount *= 3;
       }
-      if (mTopology.Is(MetaDataOf<Math::Line>())) {
+      // LOCAL (not upstream): this was a plain `if`, so triangles fell  
+      // into the `else` below and always threw "Bad primitive type"     
+      else if (mTopology.Is(MetaDataOf<Math::Line>())) {
          // Decay lines to points                                       
          result.mPrimitiveCount *= 2;
       }

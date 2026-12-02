@@ -55,9 +55,11 @@ namespace Langulus::Things
          stuff.ForEachDeep(
             [this, &output](Tag const& tag) {
                output << AddTag(tag);
+               LglsVerboseThing(Logger::Purple, "Output is now: ", output);
             },
             [this, &output](Recipe const& recipe) {
                CreateInner(output, recipe);
+               LglsVerboseThing(Logger::Purple, "Output is now: ", output);
             }/*,
             [this, &output](DMeta const& type) {
                CreateInner(output, type);
@@ -69,23 +71,28 @@ namespace Langulus::Things
          if (stuff.Is(MetaDataOf<Thing>())) {
             // Instantiate a child Thing                                
             output << CreateChild();
+            LglsVerboseThing(Logger::Purple, "Output is now: ", output);
          }
          else if (stuff.Is(MetaDataOf<Runtime>())) {
             // Instantiate a runtime                                    
             output << CreateRuntime();
+            LglsVerboseThing(Logger::Purple, "Output is now: ", output);
          }
          else if (stuff.Is(MetaDataOf<Temporal>())) {
             // Instantiate a temporal flow                              
             output << CreateFlow();
+            LglsVerboseThing(Logger::Purple, "Output is now: ", output);
          }
          else if (stuff.CastsTo(MetaDataOf<Module>())) {
             // Instantiate a module from the runtime                    
             auto dependency = mRuntime->GetDependency(stuff);
             output << mRuntime->InstantiateModule(dependency);
+            LglsVerboseThing(Logger::Purple, "Output is now: ", output);
          }
          else {
             // Instantiate anything else                                
             output << CreateData(Recipe {stuff});
+            LglsVerboseThing(Logger::Purple, "Output is now: ", output);
          }
       }
       else if constexpr (CT::Recipe<T>) {
@@ -93,34 +100,38 @@ namespace Langulus::Things
          const auto target = stuff.GetTarget();
          const auto count = static_cast<int>(std::ceil(stuff.GetCharge().mass));
          const Neat tidy {stuff.GetDescriptor()};
+         LglsVerboseThingScoped(Logger::Yellow, 
+            "Creation ", count, " ", target.GetShortestUnambiguousToken(), "(s)");
+
          for (int i = 0; i < count; ++i) {
-            if (count != 1) {
-               LglsVerboseThingScoped(Logger::Yellow,
-                  "Charged creation - creating ", i + 1, " of ", count, " ",
-                  target.GetShortestUnambiguousToken(), "(s)"
-               );
-            }
+            if (count != 1)
+               LglsVerboseThing(Logger::Yellow, "Creating ", i + 1, " of ", count);
 
             if (target.Is(MetaDataOf<Thing>())) {
                // Instantiate a child Thing                             
                output << CreateChild(tidy);
+               LglsVerboseThing(Logger::Purple, "Output is now: ", output);
             }
             else if (target.Is(MetaDataOf<Runtime>())) {
                // Instantiate a runtime                                 
                output << CreateRuntime();
+               LglsVerboseThing(Logger::Purple, "Output is now: ", output);
             }
             else if (target.Is(MetaDataOf<Temporal>())) {
                // Instantiate a temporal flow                           
                output << CreateFlow();
+               LglsVerboseThing(Logger::Purple, "Output is now: ", output);
             }
             else if (target.CastsTo(MetaDataOf<Module>())) {
                // Instantiate a module from the runtime                 
                auto dependency = mRuntime->GetDependency(target);
                output << mRuntime->InstantiateModule(dependency, tidy);
+               LglsVerboseThing(Logger::Purple, "Output is now: ", output);
             }
             else {
                // Instantiate anything else                             
                output << CreateData(stuff);
+               LglsVerboseThing(Logger::Purple, "Output is now: ", output);
             }
          }
       }
@@ -280,6 +291,9 @@ namespace Langulus::Things
    ///   @return 1 if part has been removed                                   
    template<bool TWOSIDED>
    size_t Thing::RemovePart(Part* part) {
+      if (not part)
+         return 0;
+
       const auto meta = part->GetType();
       const auto foundType = mPartsAmbiguous.Find(meta);
       if (not foundType)

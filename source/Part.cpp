@@ -29,7 +29,7 @@ Part::~Part() {
    // Essentially, we might be destroying a local Part variable         
    // while going out of scope, but parent is still pointing to it.     
    // In those rare cases, make sure that we unregister from parent.    
-   /// @attention notice it is 2 references, beacause each Thing        
+   /// @attention notice it is 2 references, because each Thing         
    /// references Parts twice!                                          
    if (GetReferences() > 2 and mOwners) {
       for (auto entity : ::std::as_const(mOwners))

@@ -385,9 +385,16 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
       }
 
       WHEN("Removing a specific local part") {
+         REQUIRE(MetaOf<TestUnit1>().GetReferencer());
+         REQUIRE(root.GetParts().GetCount() == 2);
+         REQUIRE(root.GetParts()[0]->GetReferences() == 2);
          auto unitmemory = root.GetPart(0);
+         REQUIRE(unitmemory);
+         auto allocation = Allocator::Find(unitmemory);
+         REQUIRE(allocation);
+         REQUIRE(allocation->GetUses() == 2); // Owned twice by Thing
+         REQUIRE(unitmemory->GetReferences() == 2); // Owned twice by Thing
          auto removed = root.RemovePart(root.GetPart(0));
-
          REQUIRE(removed == 1);
          REQUIRE(root.GetParts().GetCount() == 1);
          REQUIRE(nullptr == Allocator::Find(unitmemory));

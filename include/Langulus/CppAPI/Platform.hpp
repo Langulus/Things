@@ -6,9 +6,9 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
 #pragma once
-#include <Langulus/Math/Scale.hpp>
 #include <Langulus/Thing.hpp>
 #include <Langulus/Part.hpp>
+#include <Langulus/Math/Scale.hpp>
 
 
 namespace Langulus::Things

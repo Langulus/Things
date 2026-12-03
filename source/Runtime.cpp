@@ -602,11 +602,12 @@ namespace Langulus::Things
    ///   @attention a type may have multiple dependencies, when unloading     
    ///      make sure you repeat this function until nothing is returned.     
    auto Runtime::GetDependency(DMeta type) const noexcept -> SharedLibrary {
-      auto& boundaries = type.GetBoundaries();
-      if (boundaries.empty())
-         return {};
-
-      return *gLibraries.Find(*boundaries.begin());
+      const auto& boundaries = type.GetBoundaries();
+      for (auto library : gLibraries) {
+         if (boundaries.contains(library.GetVal().mBoundary))
+            return library.GetVal();
+      }
+      return {};
    }
 
    /// Get a module instance by type                                          

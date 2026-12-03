@@ -49,6 +49,23 @@ namespace Langulus::Things
    ///   @param stuff creation instructions                                   
    template<class T>
    void Thing::CreateInner(Many& output, T const& stuff) {
+      //TODO temporary solution, figure out why a simple output << CreateData(Recipe{stuff}) isn't working
+      auto appendData = [this, &output](Recipe const& recipe) {
+         auto created = CreateData(recipe);
+         if (recipe.GetTarget().CastsTo(MetaDataOf<Part>())) {
+            const auto partType = created.GetType();
+            const auto referencer = partType.GetReferencer();
+            LglsAssert(referencer, "Part creation result is not referencable");
+            auto parts = static_cast<char*>(created.GetRawVoid());
+            const auto stride = partType.GetSize();
+            for (size_t i = 0; i < created.GetCount(); ++i)
+               referencer(parts + i * stride, -1);
+            output.Compose(Abandon(created));
+         }
+         else
+            output << Move(created);
+      };
+
       if constexpr (CT::Deep<T>) {
          // Nest if deep                                                
          LglsVerboseThingScoped("Nesting descriptor: ", stuff);
@@ -91,7 +108,7 @@ namespace Langulus::Things
          }
          else {
             // Instantiate anything else                                
-            output << CreateData(Recipe {stuff});
+            appendData(Recipe {stuff});
             LglsVerboseThing(Logger::Purple, "Output is now: ", output);
          }
       }
@@ -130,7 +147,7 @@ namespace Langulus::Things
             }
             else {
                // Instantiate anything else                             
-               output << CreateData(stuff);
+               appendData(stuff);
                LglsVerboseThing(Logger::Purple, "Output is now: ", output);
             }
          }

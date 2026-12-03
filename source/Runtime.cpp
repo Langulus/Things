@@ -32,7 +32,6 @@
 #include <Langulus/Annies/Functional/Insert.hpp>
 #include <Langulus/Annies/Functional/ForEach.hpp>
 #include <Langulus/Annies/Functional/Assign.hpp>
-
 #if LANGULUS_OS(WINDOWS)
    #include <Windows.h>
 #endif
@@ -134,47 +133,33 @@ namespace Langulus::Things
       : mOwner {owner} {
       LglsVerbose(Info, this, ": Initializing...");
 
-      // Reflect fundamentals                                           
-      /*(void)MetaDataOf<A::Number>();
-      (void)MetaDataOf<A::Integer>();
-      (void)MetaDataOf<A::Signed>();
-      (void)MetaDataOf<A::Unsigned>();
-      (void)MetaDataOf<A::UnsignedInteger>();
-      (void)MetaDataOf<A::Real>();
-      (void)MetaDataOf<A::SignedInteger>();
-      (void)MetaDataOf<A::Char>();
-      (void)MetaDataOf<A::Bool>();
-
-      Math::RegisterTags();
-      Math::RegisterVerbs();
-
-      // We always prefer 'type' definitions that are in the main       
-      // boundary, to avoid segfaults when unloading libraries from     
-      // mModulesByType - it is indexed by a DMeta                      
-      // So we make sure that the base modules are defined here         
+      // Keep framework-owned interfaces in the stable boundary before
+      // loading modules that expose concrete implementations.
+      (void)MetaDataOf<Module**>();
       (void)MetaDataOf<Thing>();
-
+      (void)MetaDataOf<Module>();
+      (void)MetaDataOf<Things::FileSystem>();
+      (void)MetaDataOf<Things::File>();
+      (void)MetaDataOf<Things::Folder>();
+      (void)MetaDataOf<Things::ArtModule>();
+      (void)MetaDataOf<Things::Art>();
+      (void)MetaDataOf<Things::Image>();
+      (void)MetaDataOf<Things::Material>();
+      (void)MetaDataOf<Things::Mesh>();
       (void)MetaDataOf<Things::PlatformModule>();
       (void)MetaDataOf<Things::Platform>();
       (void)MetaDataOf<Things::Window>();
       (void)MetaDataOf<Things::Cursor>();
-
       (void)MetaDataOf<Things::PhysicalModule>();
       (void)MetaDataOf<Things::Physical>();
       (void)MetaDataOf<Things::World>();
       (void)MetaDataOf<Things::Instance>();
-
       (void)MetaDataOf<Things::UIModule>();
       (void)MetaDataOf<Things::UIPart>();
       (void)MetaDataOf<Things::UISystem>();
       (void)MetaDataOf<Things::UIButton>();
       (void)MetaDataOf<Things::UILabel>();
       (void)MetaDataOf<Things::UIInput>();
-
-      (void)MetaDataOf<Things::FileSystem>();
-      (void)MetaDataOf<Things::File>();
-      (void)MetaDataOf<Things::Folder>();
-
       (void)MetaDataOf<Things::GraphicsModule>();
       (void)MetaDataOf<Things::Graphics>();
       (void)MetaDataOf<Things::Renderer>();
@@ -182,44 +167,24 @@ namespace Langulus::Things
       (void)MetaDataOf<Things::Camera>();
       (void)MetaDataOf<Things::Renderable>();
       (void)MetaDataOf<Things::Light>();
-
-      (void)MetaDataOf<Things::ArtModule>();
-      (void)MetaDataOf<Things::Asset>();
-      (void)MetaDataOf<Things::Image>();
-      (void)MetaDataOf<Things::Font>();
-      (void)MetaDataOf<Things::Material>();
-      (void)MetaDataOf<Things::Mesh>();
-
       (void)MetaDataOf<Things::AIModule>();
       (void)MetaDataOf<Things::AIPart>();
       (void)MetaDataOf<Things::Mind>();
-
       (void)MetaDataOf<Things::InputModule>();
       (void)MetaDataOf<Things::Input>();
       (void)MetaDataOf<Things::InputGatherer>();
       (void)MetaDataOf<Things::InputListener>();
-
       (void)MetaDataOf<Things::Life>();
       (void)MetaDataOf<Things::LifeUnit>();
       (void)MetaDataOf<Things::Ecosystem>();
       (void)MetaDataOf<Things::Organism>();
-
-      (void)MetaDataOf<Things::Economy>();
-      (void)MetaDataOf<Things::EconomyPart>();
-      (void)MetaDataOf<Things::Resource>();
-      (void)MetaDataOf<Things::ResourceInstance>();
-      (void)MetaDataOf<Things::Converter>();
-      (void)MetaDataOf<Things::ConverterInstance>();
-      (void)MetaDataOf<Things::Trader>();
-
       (void)MetaDataOf<Things::Network>();
       (void)MetaDataOf<Things::NetworkPart>();
       (void)MetaDataOf<Things::Client>();
       (void)MetaDataOf<Things::Server>();
       (void)MetaDataOf<Things::Shared>();
-
       (void)MetaDataOf<Things::UserModule>();
-      (void)MetaDataOf<Things::User>();*/
+      (void)MetaDataOf<Things::User>();
 
       LglsVerbose(Info, this, ": Initialized");
    }
@@ -238,15 +203,27 @@ namespace Langulus::Things
 
       // Second-stage destruction: cycle through N libraries N^2        
       // times, unloading anything that is no longer in use each time   
-      auto attempts = gLibraries.GetCount();
+      size_t attempts = 0;
+      for (auto library : IterateHandles(gLibraries))
+         ++attempts;
+
       while (attempts) {
-         for (auto library : gLibraries) {
-            if (UnloadSharedLibrary(library.GetVal()))
-               library = gLibraries.Erase(library);
+         bool unloaded = false;
+         for (auto library : IterateHandles(gLibraries)) {
+            if (UnloadSharedLibrary(library.GetVal())) {
+               (void)gLibraries.Erase(library);
+               unloaded = true;
+               break;
+            }
          }
 
          --attempts;
+         if (not unloaded)
+            break;
       }
+
+      if (not gLibraries)
+         gLibraries.Reset();
 
       // If after all attempts there's still active libraries, then     
       // something is definitely not right. This will always result in  

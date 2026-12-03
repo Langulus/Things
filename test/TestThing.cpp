@@ -388,12 +388,14 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
          REQUIRE(MetaOf<TestUnit1>().GetReferencer());
          REQUIRE(root.GetParts().GetCount() == 2);
          REQUIRE(root.GetParts()[0]->GetReferences() == 2);
+         REQUIRE(root.GetParts()[1]->GetReferences() == 2);
          auto unitmemory = root.GetPart(0);
          REQUIRE(unitmemory);
+         REQUIRE(unitmemory->GetReferences() == 2); // Creation reference was transferred to the Thing
          auto allocation = Allocator::Find(unitmemory);
          REQUIRE(allocation);
          REQUIRE(allocation->GetUses() == 2); // Owned twice by Thing
-         REQUIRE(unitmemory->GetReferences() == 2); // Owned twice by Thing
+         REQUIRE(unitmemory->GetReferences() == 2);
          auto removed = root.RemovePart(root.GetPart(0));
          REQUIRE(removed == 1);
          REQUIRE(root.GetParts().GetCount() == 1);

@@ -262,12 +262,13 @@ namespace Langulus::Things
       if (not mFlow.IsPinned())
          mFlow.Reset();
 
+      // Release module-owned parts before the Runtime can unload their
+      // defining libraries.
+      mPartsList.Reset();
+      mPartsAmbiguous.Reset();
+
       if (not mRuntime.IsPinned())
          mRuntime.Reset();
-
-      // This can potentially destroy parts (very unlikely though),     
-      // so it is best to reset it last.                                
-      mPartsAmbiguous.Reset();
 
       LglsVerboseThing("Teardown complete: ", GetReferences(), " uses remain");
    }

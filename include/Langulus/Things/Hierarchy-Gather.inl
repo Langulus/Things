@@ -51,7 +51,12 @@ namespace Langulus::Things
    template<CT::Part P, Seek SEEK, class SELF> requires CT::Decayed<P>
    auto SeekInterface::GatherParts(this SELF&& self) -> TMany<LglsMutIf(SELF, P*)> {
       TMany<LglsMutIf(SELF, P*)> concretized;
-      self.template GatherParts<SEEK>(MetaDataOf<P>()).ConvertTo(concretized); //TODO could probably be optimized in place to avoid new allocation with a dedicated conversion routine
+      //TODO temporary solution - should happen in TMany::ConvertTo
+      auto found = self.template GatherParts<SEEK>(MetaDataOf<P>());
+      found.ForEach([&](LglsMutIf(SELF, Part*) part) {
+         if (auto concrete = dynamic_cast<LglsMutIf(SELF, P*)>(part))
+            concretized << concrete;
+      });
       return concretized;
    }
 

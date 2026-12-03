@@ -11,7 +11,7 @@
 #include "Langulus/CT/Event.hpp"
 //#include "Langulus/RTTI/Definition.hpp"
 #include <Langulus/Time.hpp>
-#include <Langulus/Many.hpp>
+#include <Langulus/TTag.hpp>
 #include "Things/Export.hpp"
 
 #include <Langulus/Annies/Components/Multiprovider.hpp>
@@ -36,7 +36,12 @@ namespace Langulus
          Hold  = Begin|End  
       };
 
-      using CTTI_Values = Values<Enum::Point, Enum::Begin, Enum::End>;
+      using CTTI_Values = Types<
+         NamedValue<Enum::Point, "EventState::Point">,
+         NamedValue<Enum::Begin, "EventState::Begin">,
+         NamedValue<Enum::End, "EventState::End">,
+         NamedValue<Enum::Hold, "EventState::Hold">
+      >;
       using CTTI_Typed  = ::std::underlying_type_t<Enum>;
       using Type        = CTTI_Typed;
 
@@ -118,7 +123,7 @@ namespace Langulus::Annies::Inner
    /// Event extends the usual type-erased Many, by adding charge and         
    /// type as members.                                                       
    using EventBase = typename ManyBase::template Include<
-      Com::Stack<DMeta, 1>,         // Add the event type               
+      Com::Stack<TMeta, 1>,         // Add the event type               
       Com::Stack<EventState, 2>,    // Add the event state              
       Com::Stack<TimePoint, 3>      // Add the timestamp of creation    
    >;
@@ -139,6 +144,7 @@ namespace Langulus
       using CTTI_Deep      = No;
       using Base           = Annies::Inner::EventBase;
       using DMeta          = RTTI::DMeta;
+      using TMeta          = RTTI::TMeta;
 
       constexpr Event() noexcept {
          this->ConstructDefault();
@@ -153,6 +159,10 @@ namespace Langulus
 
       /// Descriptor-construction                                             
       LANGULUS_API(THINGS) Event(Describe&&);
+      LANGULUS_API(THINGS) Event(Tag const&);
+
+      template<CT::Tag T> requires (not Same<Decay<T>, Tag>)
+      Event(T const& tag) : Event {Tag {Langulus::Absorb, tag}} {}
 
       /// LOCAL (not upstream): access the stack members (type, state, time)
       /// directly. Container's Get<T, N>() reads the payload's dimension  
@@ -175,7 +185,7 @@ namespace Langulus
       ///   @param event what is the event?                                   
       ///   @param arguments... arguments for the descriptor                  
       ///   @return the new event instance                                    
-      static Event From(DMeta event, EventState state, auto&&...arguments) {
+      static Event From(TMeta event, EventState state, auto&&...arguments) {
          Event result {LglsFwd(arguments)...};
          result.SetEvent(event);
          result.SetEventState(state);
@@ -184,18 +194,18 @@ namespace Langulus
    
       static Event Like(Event const& event, auto&&...arguments) {
          Event result {LglsFwd(arguments)...};
-         result.SetEvent(event.GetType());
+         result.SetEvent(event.GetEvent());
          return Abandon(result);
       }
 
       /// Set what this event is                                              
-      void SetEvent(DMeta event) noexcept {
-         StackRef<DMeta, 1>() = event;
+      void SetEvent(TMeta event) noexcept {
+         StackRef<TMeta, 1>() = event;
       }
 
       /// What is happening in that event?                                    
-      DMeta GetEvent() const noexcept {
-         return StackRef<DMeta, 1>();
+      TMeta GetEvent() const noexcept {
+         return StackRef<TMeta, 1>();
       }
    
       /// Set event state                                                     
@@ -221,6 +231,7 @@ namespace Langulus
       /// Construction that either absorbs the provided containers, or        
       /// emplaces all A in the container                                     
       template<Annies::Disambiguate A1, class...AN>
+      requires (not CT::Tag<Deint<A1>> or sizeof...(AN) != 0)
       constexpr Event(A1&& a1, AN&&...an) {
          if constexpr (sizeof...(AN) == 0) {
             if constexpr (CT::DeepDense<Deint<A1>> or CT::Event<A1>) {
@@ -310,56 +321,36 @@ namespace Langulus
    ///   @param INFOSTRING info string for the event                          
    #define LANGULUS_DECLARE_EVENT(EVENT, INFOSTRING) \
       namespace Langulus::Events { \
-         struct EVENT : Event { \
-            using CTTI_ReflectAs    = Event; \
-            using CTTI_Info         = Yes<INFOSTRING>; \
-            using CTTI_Bases        = Event; \
-            using CTTI_DefineEvent  = Yes<#EVENT>; \
-            EVENT() { SetEvent(MetaDataOf<EVENT>()); } \
-            LANGULUS_API(THINGS) EVENT(Describe&&); \
-            EVENT(EventState state, auto&&...a) : Event {LglsFwd(a)...} { \
-               SetEvent(MetaDataOf<EVENT>()); \
-               SetEventState(state); \
+         struct EVENT : Annies::TTag<EVENT> { \
+            using CTTI_Info = Yes<INFOSTRING>; \
+            using CTTI_DefineTag = NamedTag<"Events::" #EVENT>; \
+            EVENT() = default; \
+            EVENT(EventState state, auto&&...a) \
+               : Annies::TTag<EVENT> {state} { \
+               if constexpr (sizeof...(a)) static_cast<Annies::TTag<EVENT>&>(*this).Insert(LglsFwd(a)...); \
             } \
          }; \
       }
 
-   #define LANGULUS_DEFINE_EVENT(EVENT) \
-      namespace Langulus::Events { \
-         EVENT::EVENT(Describe&& descriptor) { \
-            SetEvent(MetaDataOf<EVENT>()); \
-            descriptor->ExtractData(StackRef<EventState, 2>()); \
-            descriptor->ExtractTag<Tags::Data>(*this); \
-         } \
-      }
+   #define LANGULUS_DEFINE_EVENT(EVENT)
 
    /// Define an event specialization in ::Langulus::Keys namespace           
    ///   @param EVENT name of the key type                                    
    ///   @param INFOSTRING info string for the key                            
    #define LANGULUS_DECLARE_KEY(EVENT, INFOSTRING) \
       namespace Langulus::Keys { \
-         struct EVENT : Event { \
-            using CTTI_ReflectAs    = Event; \
-            using CTTI_Info         = Yes<INFOSTRING>; \
-            using CTTI_Bases        = Event; \
-            using CTTI_DefineEvent  = Yes<#EVENT>; \
-            EVENT() { SetEvent(MetaDataOf<EVENT>()); } \
-            LANGULUS_API(THINGS) EVENT(Describe&&); \
-            EVENT(EventState state, auto&&...a) : Event {LglsFwd(a)...} { \
-               SetEvent(MetaDataOf<EVENT>()); \
-               SetEventState(state); \
+         struct EVENT : Annies::TTag<EVENT> { \
+            using CTTI_Info = Yes<INFOSTRING>; \
+            using CTTI_DefineTag = NamedTag<"Keys::" #EVENT>; \
+            EVENT() = default; \
+            EVENT(EventState state, auto&&...a) \
+               : Annies::TTag<EVENT> {state} { \
+               if constexpr (sizeof...(a)) static_cast<Annies::TTag<EVENT>&>(*this).Insert(LglsFwd(a)...); \
             } \
          }; \
       }
 
-   #define LANGULUS_DEFINE_KEY(EVENT) \
-      namespace Langulus::Keys { \
-         EVENT::EVENT(Describe&& descriptor) { \
-            SetEvent(MetaDataOf<EVENT>()); \
-            descriptor->ExtractData(StackRef<EventState, 2>()); \
-            descriptor->ExtractTag<Tags::Data>(*this); \
-         } \
-      }
+   #define LANGULUS_DEFINE_KEY(EVENT)
 }
 
 /// MARK: Events                                                              

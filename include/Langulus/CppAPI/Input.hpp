@@ -30,7 +30,7 @@ namespace Langulus::Things
       Input() : Downcastable {this} {}
    };
 
-   using EventSignature = ::std::pair<RTTI::DMeta, EventState>;
+   using EventSignature = ::std::pair<RTTI::TMeta, EventState>;
    using EventQueue = TMapUnsorted<EventSignature, Event>;
 
    ///                                                                        

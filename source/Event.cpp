@@ -21,10 +21,24 @@ namespace Langulus
 {
    /// Descriptor-construction                                                
    Event::Event(Describe&& describe) : Event {} {
-      LglsAssert(describe->ExtractData(StackRef<DMeta, 1>()), "Invalid event");
+      const auto tags = describe->GetData<TMeta>();
+      LglsAssert(tags and tags->GetCount(), "Invalid event");
+      SetEvent((*tags)[0].As<TMeta>());
       describe->ExtractData(StackRef<EventState, 2>());
       describe->ExtractTag<Tags::Data>(*this);
       SetTimestamp(SteadyClock::Now());
+   }
+
+   Event::Event(Tag const& tag) : Event {} {
+      SetEvent(tag.GetTag());
+      tag.GetData().ForEachDeep([&](Many const& group) {
+         if (group.Is<EventState>())
+            group.ExtractData(StackRef<EventState, 2>());
+         else if (group.Is<Tag>() and group.As<Tag>().GetTag() == MetaTagOf<Tags::Data>())
+            Concat(group.As<Tag>().GetData());
+         else
+            Concat(group);
+      });
    }
 
    bool Event::operator == (Event const& other) const noexcept {
@@ -49,172 +63,172 @@ namespace Langulus
 
    /// Register all commonly used event types                                 
    void RegisterEvents() {
-      (void) MetaDataOf<Events::WindowClose>();
-      (void) MetaDataOf<Events::WindowFileDrop>();
-      (void) MetaDataOf<Events::WindowMouseHoverIn>();
-      (void) MetaDataOf<Events::WindowMouseHoverOut>();
-      (void) MetaDataOf<Events::WindowResolutionChange>();
-      (void) MetaDataOf<Events::WindowMinimize>();
-      (void) MetaDataOf<Events::WindowMaximize>();
-      (void) MetaDataOf<Events::WindowFocus>();
-      (void) MetaDataOf<Events::WindowUnfocus>();
-      (void) MetaDataOf<Events::WindowResize>();
-      (void) MetaDataOf<Events::WindowMove>();
-      (void) MetaDataOf<Events::WindowText>();
+      (void) MetaTagOf<Events::WindowClose>();
+      (void) MetaTagOf<Events::WindowFileDrop>();
+      (void) MetaTagOf<Events::WindowMouseHoverIn>();
+      (void) MetaTagOf<Events::WindowMouseHoverOut>();
+      (void) MetaTagOf<Events::WindowResolutionChange>();
+      (void) MetaTagOf<Events::WindowMinimize>();
+      (void) MetaTagOf<Events::WindowMaximize>();
+      (void) MetaTagOf<Events::WindowFocus>();
+      (void) MetaTagOf<Events::WindowUnfocus>();
+      (void) MetaTagOf<Events::WindowResize>();
+      (void) MetaTagOf<Events::WindowMove>();
+      (void) MetaTagOf<Events::WindowText>();
 
-      (void) MetaDataOf<Events::MouseMove>();
-      (void) MetaDataOf<Events::MouseScroll>();
+      (void) MetaTagOf<Events::MouseMove>();
+      (void) MetaTagOf<Events::MouseScroll>();
 
-      (void) MetaDataOf<Keys::Space>();
-      (void) MetaDataOf<Keys::Apostrophe>();
-      (void) MetaDataOf<Keys::Comma>();
-      (void) MetaDataOf<Keys::Minus>();
-      (void) MetaDataOf<Keys::Period>();
-      (void) MetaDataOf<Keys::Slash>();
-      (void) MetaDataOf<Keys::Hack>();
-      (void) MetaDataOf<Keys::Semicolon>();
-      (void) MetaDataOf<Keys::LeftBracket>();
-      (void) MetaDataOf<Keys::RightBracket>();
-      (void) MetaDataOf<Keys::Tilde>();
+      (void) MetaTagOf<Keys::Space>();
+      (void) MetaTagOf<Keys::Apostrophe>();
+      (void) MetaTagOf<Keys::Comma>();
+      (void) MetaTagOf<Keys::Minus>();
+      (void) MetaTagOf<Keys::Period>();
+      (void) MetaTagOf<Keys::Slash>();
+      (void) MetaTagOf<Keys::Hack>();
+      (void) MetaTagOf<Keys::Semicolon>();
+      (void) MetaTagOf<Keys::LeftBracket>();
+      (void) MetaTagOf<Keys::RightBracket>();
+      (void) MetaTagOf<Keys::Tilde>();
 
-      (void) MetaDataOf<Keys::Main0>();
-      (void) MetaDataOf<Keys::Main1>();
-      (void) MetaDataOf<Keys::Main2>();
-      (void) MetaDataOf<Keys::Main3>();
-      (void) MetaDataOf<Keys::Main4>();
-      (void) MetaDataOf<Keys::Main5>();
-      (void) MetaDataOf<Keys::Main6>();
-      (void) MetaDataOf<Keys::Main7>();
-      (void) MetaDataOf<Keys::Main8>();
-      (void) MetaDataOf<Keys::Main9>();
+      (void) MetaTagOf<Keys::Main0>();
+      (void) MetaTagOf<Keys::Main1>();
+      (void) MetaTagOf<Keys::Main2>();
+      (void) MetaTagOf<Keys::Main3>();
+      (void) MetaTagOf<Keys::Main4>();
+      (void) MetaTagOf<Keys::Main5>();
+      (void) MetaTagOf<Keys::Main6>();
+      (void) MetaTagOf<Keys::Main7>();
+      (void) MetaTagOf<Keys::Main8>();
+      (void) MetaTagOf<Keys::Main9>();
 
-      (void) MetaDataOf<Keys::A>();
-      (void) MetaDataOf<Keys::B>();
-      (void) MetaDataOf<Keys::C>();
-      (void) MetaDataOf<Keys::D>();
-      (void) MetaDataOf<Keys::E>();
-      (void) MetaDataOf<Keys::F>();
-      (void) MetaDataOf<Keys::G>();
-      (void) MetaDataOf<Keys::H>();
-      (void) MetaDataOf<Keys::I>();
-      (void) MetaDataOf<Keys::J>();
-      (void) MetaDataOf<Keys::K>();
-      (void) MetaDataOf<Keys::L>();
-      (void) MetaDataOf<Keys::M>();
-      (void) MetaDataOf<Keys::N>();
-      (void) MetaDataOf<Keys::O>();
-      (void) MetaDataOf<Keys::P>();
-      (void) MetaDataOf<Keys::Q>();
-      (void) MetaDataOf<Keys::R>();
-      (void) MetaDataOf<Keys::S>();
-      (void) MetaDataOf<Keys::T>();
-      (void) MetaDataOf<Keys::U>();
-      (void) MetaDataOf<Keys::V>();
-      (void) MetaDataOf<Keys::W>();
-      (void) MetaDataOf<Keys::X>();
-      (void) MetaDataOf<Keys::Y>();
-      (void) MetaDataOf<Keys::Z>();
+      (void) MetaTagOf<Keys::A>();
+      (void) MetaTagOf<Keys::B>();
+      (void) MetaTagOf<Keys::C>();
+      (void) MetaTagOf<Keys::D>();
+      (void) MetaTagOf<Keys::E>();
+      (void) MetaTagOf<Keys::F>();
+      (void) MetaTagOf<Keys::G>();
+      (void) MetaTagOf<Keys::H>();
+      (void) MetaTagOf<Keys::I>();
+      (void) MetaTagOf<Keys::J>();
+      (void) MetaTagOf<Keys::K>();
+      (void) MetaTagOf<Keys::L>();
+      (void) MetaTagOf<Keys::M>();
+      (void) MetaTagOf<Keys::N>();
+      (void) MetaTagOf<Keys::O>();
+      (void) MetaTagOf<Keys::P>();
+      (void) MetaTagOf<Keys::Q>();
+      (void) MetaTagOf<Keys::R>();
+      (void) MetaTagOf<Keys::S>();
+      (void) MetaTagOf<Keys::T>();
+      (void) MetaTagOf<Keys::U>();
+      (void) MetaTagOf<Keys::V>();
+      (void) MetaTagOf<Keys::W>();
+      (void) MetaTagOf<Keys::X>();
+      (void) MetaTagOf<Keys::Y>();
+      (void) MetaTagOf<Keys::Z>();
 
-      (void) MetaDataOf<Keys::Escape>();
-      (void) MetaDataOf<Keys::Enter>();
-      (void) MetaDataOf<Keys::Tab>();
-      (void) MetaDataOf<Keys::Back>();
-      (void) MetaDataOf<Keys::Insert>();
-      (void) MetaDataOf<Keys::Delete>();
-      (void) MetaDataOf<Keys::PageUp>();
-      (void) MetaDataOf<Keys::PageDown>();
-      (void) MetaDataOf<Keys::Home>();
-      (void) MetaDataOf<Keys::End>();
+      (void) MetaTagOf<Keys::Escape>();
+      (void) MetaTagOf<Keys::Enter>();
+      (void) MetaTagOf<Keys::Tab>();
+      (void) MetaTagOf<Keys::Back>();
+      (void) MetaTagOf<Keys::Insert>();
+      (void) MetaTagOf<Keys::Delete>();
+      (void) MetaTagOf<Keys::PageUp>();
+      (void) MetaTagOf<Keys::PageDown>();
+      (void) MetaTagOf<Keys::Home>();
+      (void) MetaTagOf<Keys::End>();
 
-      (void) MetaDataOf<Keys::Left>();
-      (void) MetaDataOf<Keys::Right>();
-      (void) MetaDataOf<Keys::Up>();
-      (void) MetaDataOf<Keys::Down>();
+      (void) MetaTagOf<Keys::Left>();
+      (void) MetaTagOf<Keys::Right>();
+      (void) MetaTagOf<Keys::Up>();
+      (void) MetaTagOf<Keys::Down>();
 
-      (void) MetaDataOf<Keys::CapsLock>();
-      (void) MetaDataOf<Keys::ScrollLock>();
-      (void) MetaDataOf<Keys::NumLock>();
-      (void) MetaDataOf<Keys::Print>();
-      (void) MetaDataOf<Keys::Pause>();
+      (void) MetaTagOf<Keys::CapsLock>();
+      (void) MetaTagOf<Keys::ScrollLock>();
+      (void) MetaTagOf<Keys::NumLock>();
+      (void) MetaTagOf<Keys::Print>();
+      (void) MetaTagOf<Keys::Pause>();
              
-      (void) MetaDataOf<Keys::F1>();
-      (void) MetaDataOf<Keys::F2>();
-      (void) MetaDataOf<Keys::F3>();
-      (void) MetaDataOf<Keys::F4>();
-      (void) MetaDataOf<Keys::F5>();
-      (void) MetaDataOf<Keys::F6>();
-      (void) MetaDataOf<Keys::F7>();
-      (void) MetaDataOf<Keys::F8>();
-      (void) MetaDataOf<Keys::F9>();
-      (void) MetaDataOf<Keys::F10>();
-      (void) MetaDataOf<Keys::F11>();
-      (void) MetaDataOf<Keys::F12>();
-      (void) MetaDataOf<Keys::F13>();
-      (void) MetaDataOf<Keys::F14>();
-      (void) MetaDataOf<Keys::F15>();
-      (void) MetaDataOf<Keys::F16>();
-      (void) MetaDataOf<Keys::F17>();
-      (void) MetaDataOf<Keys::F18>();
-      (void) MetaDataOf<Keys::F19>();
-      (void) MetaDataOf<Keys::F20>();
-      (void) MetaDataOf<Keys::F21>();
-      (void) MetaDataOf<Keys::F22>();
-      (void) MetaDataOf<Keys::F23>();
-      (void) MetaDataOf<Keys::F24>();
+      (void) MetaTagOf<Keys::F1>();
+      (void) MetaTagOf<Keys::F2>();
+      (void) MetaTagOf<Keys::F3>();
+      (void) MetaTagOf<Keys::F4>();
+      (void) MetaTagOf<Keys::F5>();
+      (void) MetaTagOf<Keys::F6>();
+      (void) MetaTagOf<Keys::F7>();
+      (void) MetaTagOf<Keys::F8>();
+      (void) MetaTagOf<Keys::F9>();
+      (void) MetaTagOf<Keys::F10>();
+      (void) MetaTagOf<Keys::F11>();
+      (void) MetaTagOf<Keys::F12>();
+      (void) MetaTagOf<Keys::F13>();
+      (void) MetaTagOf<Keys::F14>();
+      (void) MetaTagOf<Keys::F15>();
+      (void) MetaTagOf<Keys::F16>();
+      (void) MetaTagOf<Keys::F17>();
+      (void) MetaTagOf<Keys::F18>();
+      (void) MetaTagOf<Keys::F19>();
+      (void) MetaTagOf<Keys::F20>();
+      (void) MetaTagOf<Keys::F21>();
+      (void) MetaTagOf<Keys::F22>();
+      (void) MetaTagOf<Keys::F23>();
+      (void) MetaTagOf<Keys::F24>();
 
-      (void) MetaDataOf<Keys::Numpad0>();
-      (void) MetaDataOf<Keys::Numpad1>();
-      (void) MetaDataOf<Keys::Numpad2>();
-      (void) MetaDataOf<Keys::Numpad3>();
-      (void) MetaDataOf<Keys::Numpad4>();
-      (void) MetaDataOf<Keys::Numpad5>();
-      (void) MetaDataOf<Keys::Numpad6>();
-      (void) MetaDataOf<Keys::Numpad7>();
-      (void) MetaDataOf<Keys::Numpad8>();
-      (void) MetaDataOf<Keys::Numpad9>();
+      (void) MetaTagOf<Keys::Numpad0>();
+      (void) MetaTagOf<Keys::Numpad1>();
+      (void) MetaTagOf<Keys::Numpad2>();
+      (void) MetaTagOf<Keys::Numpad3>();
+      (void) MetaTagOf<Keys::Numpad4>();
+      (void) MetaTagOf<Keys::Numpad5>();
+      (void) MetaTagOf<Keys::Numpad6>();
+      (void) MetaTagOf<Keys::Numpad7>();
+      (void) MetaTagOf<Keys::Numpad8>();
+      (void) MetaTagOf<Keys::Numpad9>();
 
-      (void) MetaDataOf<Keys::NumpadEqual>();
-      (void) MetaDataOf<Keys::NumpadDecimal>();
-      (void) MetaDataOf<Keys::NumpadDivide>();
-      (void) MetaDataOf<Keys::NumpadMultiply>();
-      (void) MetaDataOf<Keys::NumpadSubtract>();
-      (void) MetaDataOf<Keys::NumpadAdd>();
-      (void) MetaDataOf<Keys::NumpadEnter>();
+      (void) MetaTagOf<Keys::NumpadEqual>();
+      (void) MetaTagOf<Keys::NumpadDecimal>();
+      (void) MetaTagOf<Keys::NumpadDivide>();
+      (void) MetaTagOf<Keys::NumpadMultiply>();
+      (void) MetaTagOf<Keys::NumpadSubtract>();
+      (void) MetaTagOf<Keys::NumpadAdd>();
+      (void) MetaTagOf<Keys::NumpadEnter>();
 
-      (void) MetaDataOf<Keys::LeftShift>();
-      (void) MetaDataOf<Keys::RightShift>();
+      (void) MetaTagOf<Keys::LeftShift>();
+      (void) MetaTagOf<Keys::RightShift>();
 
-      (void) MetaDataOf<Keys::LeftControl>();
-      (void) MetaDataOf<Keys::RightControl>();
+      (void) MetaTagOf<Keys::LeftControl>();
+      (void) MetaTagOf<Keys::RightControl>();
 
-      (void) MetaDataOf<Keys::LeftAlt>();
-      (void) MetaDataOf<Keys::RightAlt>();
+      (void) MetaTagOf<Keys::LeftAlt>();
+      (void) MetaTagOf<Keys::RightAlt>();
 
-      (void) MetaDataOf<Keys::LeftMouse>();
-      (void) MetaDataOf<Keys::MiddleMouse>();
-      (void) MetaDataOf<Keys::RightMouse>();
-      (void) MetaDataOf<Keys::Mouse4>();
-      (void) MetaDataOf<Keys::Mouse5>();
-      (void) MetaDataOf<Keys::Mouse6>();
-      (void) MetaDataOf<Keys::Mouse7>();
-      (void) MetaDataOf<Keys::Mouse8>();
+      (void) MetaTagOf<Keys::LeftMouse>();
+      (void) MetaTagOf<Keys::MiddleMouse>();
+      (void) MetaTagOf<Keys::RightMouse>();
+      (void) MetaTagOf<Keys::Mouse4>();
+      (void) MetaTagOf<Keys::Mouse5>();
+      (void) MetaTagOf<Keys::Mouse6>();
+      (void) MetaTagOf<Keys::Mouse7>();
+      (void) MetaTagOf<Keys::Mouse8>();
 
-      (void) MetaDataOf<Keys::Joystick1>();
-      (void) MetaDataOf<Keys::Joystick2>();
-      (void) MetaDataOf<Keys::Joystick3>();
-      (void) MetaDataOf<Keys::Joystick4>();
-      (void) MetaDataOf<Keys::Joystick5>();
-      (void) MetaDataOf<Keys::Joystick6>();
-      (void) MetaDataOf<Keys::Joystick7>();
-      (void) MetaDataOf<Keys::Joystick8>();
-      (void) MetaDataOf<Keys::Joystick9>();
-      (void) MetaDataOf<Keys::Joystick10>();
-      (void) MetaDataOf<Keys::Joystick11>();
-      (void) MetaDataOf<Keys::Joystick12>();
-      (void) MetaDataOf<Keys::Joystick13>();
-      (void) MetaDataOf<Keys::Joystick14>();
-      (void) MetaDataOf<Keys::Joystick15>();
-      (void) MetaDataOf<Keys::Joystick16>();
+      (void) MetaTagOf<Keys::Joystick1>();
+      (void) MetaTagOf<Keys::Joystick2>();
+      (void) MetaTagOf<Keys::Joystick3>();
+      (void) MetaTagOf<Keys::Joystick4>();
+      (void) MetaTagOf<Keys::Joystick5>();
+      (void) MetaTagOf<Keys::Joystick6>();
+      (void) MetaTagOf<Keys::Joystick7>();
+      (void) MetaTagOf<Keys::Joystick8>();
+      (void) MetaTagOf<Keys::Joystick9>();
+      (void) MetaTagOf<Keys::Joystick10>();
+      (void) MetaTagOf<Keys::Joystick11>();
+      (void) MetaTagOf<Keys::Joystick12>();
+      (void) MetaTagOf<Keys::Joystick13>();
+      (void) MetaTagOf<Keys::Joystick14>();
+      (void) MetaTagOf<Keys::Joystick15>();
+      (void) MetaTagOf<Keys::Joystick16>();
    }
 }
 

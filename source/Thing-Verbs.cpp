@@ -6,6 +6,7 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
 #include <Langulus/Thing.hpp>
+#include <Langulus/Scene.hpp>
 #include <Langulus/Temporal.hpp>
 #include <Langulus/Verbs/Conjunct.hpp>
 #include <Langulus/Verbs/Interpret.hpp>
@@ -148,6 +149,23 @@ namespace Langulus::Things
    /// Create/Destroy stuff inside entity's context                           
    ///   @param verb creation verb                                            
    void Thing::Create(Verb& verb) {
+      if (verb.GetCount() == 1 and verb.Is<Tag>()) {
+         const auto& tag = verb.As<Tag>();
+         if (tag.IsTag<Tags::Data>() and tag.GetCount() == 1 and tag.Is<Recipe>()) {
+            const auto& prototype = tag.As<Recipe>();
+            if (prototype.GetTarget() == MetaDataOf<Thing>()) {
+               const auto n = verb.GetMass();
+               LglsAssert(n >= 1 and n <= std::numeric_limits<int>::max() and n == std::floor(n),
+                  "Expected a positive whole number of scene instances");
+               for (int i = 0; i < n; ++i) {
+                  auto child = CreateChild();
+                  Populate(**child, prototype.GetDescriptor());
+                  verb << *child;
+               }
+               return;
+            }
+         }
+      }
       if (verb)
          CreateInner(verb.GetOutput(), verb.GetRHS());
       // LOCAL (not upstream): CreateInner fills the output directly, but 
@@ -161,6 +179,33 @@ namespace Langulus::Things
    /// in all parents, climbing the hierarchy                                 
    ///   @param verb selection verb                                           
    void Thing::Select(Verb& verb) {
+      if (verb.GetCount() == 1 and verb.Is<DMeta>() and verb.As<DMeta>() == MetaDataOf<Thing>()) {
+         for (size_t i = 0; i < mChildren.GetCount(); ++i) verb << GetChild(i);
+         return;
+      }
+      if (verb.GetCount() == 1 and verb.Is<Recipe>()) {
+         const auto& recipe = verb.As<Recipe>();
+         const auto descriptor = recipe.GetDescriptor();
+         if (recipe.GetTarget() == MetaDataOf<Thing>() and descriptor.IsExact<Text>() and descriptor.GetCount() == 1) {
+            const auto& name = descriptor.As<Text>();
+            Thing* match = nullptr;
+            auto search = [&](auto& recurse, Thing& node, Thing* skip) -> void {
+               if (auto* tag = node.GetLocalTag(MetaTagOf<Tags::Name>()); tag and tag->Is<Text>() and tag->As<Text>() == name) {
+                  LglsAssert(not match, "Ambiguous Thing name", ": ", name);
+                  match = &node;
+               }
+               for (size_t i = 0; i < node.GetChildren().GetCount(); ++i)
+                  if (auto* child = node.GetChild(i); child != skip) recurse(recurse, *child, nullptr);
+            };
+            Thing* skip = nullptr;
+            for (auto* scope = this; scope and not match; scope = *scope->mOwner) {
+               search(search, *scope, skip);
+               skip = scope;
+            }
+            if (match) verb << match;
+            return;
+         }
+      }
       // Probe every part of the argument and check if it matches       
       TMany<Tag>    selectedTags;
       TMany<Part*>  selectedParts;
@@ -282,5 +327,27 @@ namespace Langulus::Things
       // Climb the hierarchy                                            
       if (not verb.IsDone() and mOwner)
          mOwner->Select(verb);
+   }
+
+   void Thing::Associate(Verb& verb) {
+      if (verb.GetCount() != 1) return;
+      if (verb.Is<Tag>()) {
+         const auto& tag = verb.As<Tag>();
+         RemoveTag(tag.GetTag());
+         if (verb.GetMass() > 0) AddTag(tag);
+         verb.Done();
+      }
+      else if (verb.Is<Part*>()) {
+         auto* part = verb.As<Part*>();
+         if (verb.GetMass() > 0) {
+            auto* previous = GetPartMeta(part->GetType());
+            if (part != previous) {
+               if (previous) RemovePart(previous);
+               AddPart(part);
+            }
+         }
+         else RemovePart(part);
+         verb.Done();
+      }
    }
 }

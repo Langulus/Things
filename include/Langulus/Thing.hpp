@@ -164,6 +164,7 @@ namespace Langulus::Things
 
       LANGULUS_API(THINGS) void Do(Verb&);
       LANGULUS_API(THINGS) void Select(Verb&);
+      LANGULUS_API(THINGS) void Associate(Verb&);
       LANGULUS_API(THINGS) void Create(Verb&);
 
       LANGULUS_API(THINGS) Many Say(Text const&);

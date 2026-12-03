@@ -10,6 +10,9 @@
 ///
 #pragma once
 #include <Langulus/Verbs/Create.hpp>
+#include <Langulus/Verbs/Do.hpp>
+#include <Langulus/Verbs/Compare.hpp>
+#include <Langulus/Verbs/Equal.hpp>
 #include <Langulus/Verbs/Associate.hpp>
 #include <Langulus/Verbs/Interpret.hpp>
 #include <Langulus/Verbs/Select.hpp>
@@ -18,7 +21,9 @@
 #define LOCAL_LANGULUS_MEMBER_ABILITY_CONCEPT(VERB) \
    namespace Langulus::CTTI::LocalBridge { \
       template<class T> \
-      concept HasMember##VERB = requires (T& t, ::Langulus::Annies::Verb& v) { t.VERB(v); }; \
+      concept HasMember##VERB = requires (T& t, ::Langulus::Annies::Verb& v) { \
+         { t.VERB(v) } -> ::std::same_as<void>; \
+      }; \
    }
 
 #define LOCAL_LANGULUS_MEMBER_ABILITY_BODY(VERB) \
@@ -30,6 +35,9 @@
       }
 
 LOCAL_LANGULUS_MEMBER_ABILITY_CONCEPT(Create)
+LOCAL_LANGULUS_MEMBER_ABILITY_CONCEPT(Do)
+LOCAL_LANGULUS_MEMBER_ABILITY_CONCEPT(Compare)
+LOCAL_LANGULUS_MEMBER_ABILITY_CONCEPT(Equal)
 LOCAL_LANGULUS_MEMBER_ABILITY_CONCEPT(Associate)
 LOCAL_LANGULUS_MEMBER_ABILITY_CONCEPT(Interpret)
 LOCAL_LANGULUS_MEMBER_ABILITY_CONCEPT(Select)
@@ -41,6 +49,18 @@ namespace Langulus::CTTI
 {
    LglsImplementAbilitiesForConcept(LocalBridge::HasMemberCreate, OF) {
       LOCAL_LANGULUS_MEMBER_ABILITY_BODY(Create)
+   };
+
+   LglsImplementAbilitiesForConcept(LocalBridge::HasMemberDo, OF) {
+      LOCAL_LANGULUS_MEMBER_ABILITY_BODY(Do)
+   };
+
+   LglsImplementAbilitiesForConcept(LocalBridge::HasMemberCompare, OF) {
+      LOCAL_LANGULUS_MEMBER_ABILITY_BODY(Compare)
+   };
+
+   LglsImplementAbilitiesForConcept(LocalBridge::HasMemberEqual, OF) {
+      LOCAL_LANGULUS_MEMBER_ABILITY_BODY(Equal)
    };
 
    LglsImplementAbilitiesForConcept(LocalBridge::HasMemberAssociate, OF) {

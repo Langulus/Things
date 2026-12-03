@@ -239,6 +239,15 @@ namespace Langulus::Things
             selectedParts = Move(filteredSelectedComponents);
          }
 
+         else if (const auto producer = recipe.GetTarget().GetProducer();
+                  producer and producer.CastsTo(MetaDataOf<Part>())) {
+            auto producers = GatherParts<Seek::HereAndAbove>(producer);
+            producers.EnableOr();
+            auto selector = Verbs::Select::From(verb, recipe).In(producers);
+            if (producers and selector.Run())
+               verb << Abandon(selector.GetOutput());
+         }
+
          return Loop::Break;
       };
 

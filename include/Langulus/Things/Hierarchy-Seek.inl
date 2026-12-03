@@ -13,6 +13,25 @@
 
 namespace Langulus::Things
 {
+   namespace Inner {
+      template<class T, class OUT>
+      void ReadTagValueAs(Tag const& tag, OUT& output) {
+         if constexpr (std::is_constructible_v<T, Describe>) {
+            if (tag.Is<T>())
+               output = tag.As<T>();
+            else
+               output = T {Describe {Neat {tag.GetData()}}};
+         }
+         else output = tag.As<T>();
+      }
+
+      template<class T>
+      void ReadTagValue(Tag const& tag, T& output) {
+         if constexpr (CT::Pinnable<T>)
+            ReadTagValueAs<TypeOf<T>>(tag, output);
+         else ReadTagValueAs<T>(tag, output);
+      }
+   }
    /// Find a part by type and optional offset                                
    ///   @tparam SEEK the direction to seek in                                
    ///   @param meta the type of part to search for                           
@@ -359,11 +378,7 @@ namespace Langulus::Things
             // Seek here if requested                                   
             Tag tag = self.GetTag(meta, offset);
             if (tag) {
-               if constexpr (CT::Pinnable<D>) {
-                  using DT = TypeOf<D>;
-                  output = tag.As<DT>();
-               }
-               else output = tag.As<D>();
+               Inner::ReadTagValue(tag, output);
                return true;
             }
          }
@@ -430,11 +445,7 @@ namespace Langulus::Things
          if (meta) {
             const auto found = aux.GetTag(meta, offset);
             if (found) {
-               if constexpr (CT::Pinnable<D>) {
-                  using DT = TypeOf<D>;
-                  output = found->template As<DT>();
-               }
-               else output = found->template As<D>();
+               Inner::ReadTagValue(*found, output);
                done = true;
             }
          }

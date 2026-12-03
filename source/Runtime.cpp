@@ -10,6 +10,8 @@
 #include <Langulus/Profiler.hpp>
 
 #include <Langulus/CppAPI/Art.hpp>
+#include <Langulus/CppAPI/Audio.hpp>
+#include <Langulus/CppAPI/Clip.hpp>
 #include <Langulus/CppAPI/Graphics.hpp>
 #include <Langulus/CppAPI/Image.hpp>
 #include <Langulus/CppAPI/IO.hpp>
@@ -144,8 +146,12 @@ namespace Langulus::Things
       (void)MetaDataOf<Things::ArtModule>();
       (void)MetaDataOf<Things::Art>();
       (void)MetaDataOf<Things::Image>();
+      (void)MetaDataOf<Things::Font>();
       (void)MetaDataOf<Things::Material>();
       (void)MetaDataOf<Things::Mesh>();
+      (void)MetaDataOf<Things::Sound>();
+      (void)MetaDataOf<Things::AudioModule>();
+      (void)MetaDataOf<Things::AudioSource>();
       (void)MetaDataOf<Things::PlatformModule>();
       (void)MetaDataOf<Things::Platform>();
       (void)MetaDataOf<Things::Window>();
@@ -154,6 +160,9 @@ namespace Langulus::Things
       (void)MetaDataOf<Things::Physical>();
       (void)MetaDataOf<Things::World>();
       (void)MetaDataOf<Things::Instance>();
+      (void)MetaDataOf<Things::Bond>();
+      (void)MetaDataOf<Things::Particles>();
+      (void)MetaDataOf<Things::Field>();
       (void)MetaDataOf<Things::UIModule>();
       (void)MetaDataOf<Things::UIPart>();
       (void)MetaDataOf<Things::UISystem>();
@@ -164,6 +173,7 @@ namespace Langulus::Things
       (void)MetaDataOf<Things::Graphics>();
       (void)MetaDataOf<Things::Renderer>();
       (void)MetaDataOf<Things::Layer>();
+      (void)MetaDataOf<Things::Clip>();
       (void)MetaDataOf<Things::Camera>();
       (void)MetaDataOf<Things::Renderable>();
       (void)MetaDataOf<Things::Light>();
@@ -185,6 +195,13 @@ namespace Langulus::Things
       (void)MetaDataOf<Things::Shared>();
       (void)MetaDataOf<Things::UserModule>();
       (void)MetaDataOf<Things::User>();
+      (void)MetaDataOf<Things::Economy>();
+      (void)MetaDataOf<Things::EconomyPart>();
+      (void)MetaDataOf<Things::Resource>();
+      (void)MetaDataOf<Things::ResourceInstance>();
+      (void)MetaDataOf<Things::Converter>();
+      (void)MetaDataOf<Things::ConverterInstance>();
+      (void)MetaDataOf<Things::Trader>();
 
       LglsVerbose(Info, this, ": Initialized");
    }
@@ -535,21 +552,21 @@ namespace Langulus::Things
 
       Logger::Info("Unloading module `", library.mInfo()->mName, "`...");
 
-      for (auto list : IterateHandles(mModules)) {
-         for (auto mod : IterateHandles(list.GetVal())) {
-            // Assuming module instances are never owned by us          
-            auto mod_raw = (*mod);
+      if (auto list = mModules.Find(library.mInfo()->mPriority)) {
+         auto& modules = list.GetVal();
+         for (auto i = modules.GetCount(); i; --i) {
+            auto mod_raw = modules[i - 1];
             if (mod_raw->Is(library.mModuleType)) {
                // Delete module instance                                
                const auto modType = mod_raw->GetType();
                UnregisterAllBases(mModulesByType, mod_raw, modType);
-               mod = list.GetVal().Erase(mod);
+               modules.EraseAt(i - 1);
                delete mod_raw;
             }
          }
 
-         if (not list.GetVal())
-            list = mModules.Erase(list);
+         if (not modules)
+            (void) mModules.Erase(list);
       }
 
       // Make sure memory for the maps is released                      
@@ -644,9 +661,11 @@ namespace Langulus::Things
    ///   @return true if no exit was requested by any of the modules          
    bool Runtime::Update(Time dt) {
       LglsProfile();
-      for (auto module : InValuesOf(mModules)) {
-         if (not module->Update(dt))
-            return false;
+      for (auto& modules : InValuesOf(mModules)) {
+         for (auto module : modules) {
+            if (not module->Update(dt))
+               return false;
+         }
       }
       return true;
    }

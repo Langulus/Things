@@ -63,7 +63,7 @@ namespace Langulus::Things
             output.Compose(Abandon(created));
          }
          else
-            output << Move(created);
+            output.Compose(Abandon(created));
       };
 
       if constexpr (CT::Deep<T>) {

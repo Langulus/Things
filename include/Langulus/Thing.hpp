@@ -137,16 +137,20 @@ namespace Langulus::Things
       ///                     ⠀⠀⠀⠀⠀⠀⠀⠈⠛⠿⠿⠟⠛⠉⠀⠀⠀⠀⠀⠀⠀⠀                          
       template<bool CREATE_FLOW = true>
       static Thing Root(CT::Text auto&&...modules) {
-         Thing root;
-         root.SetName("ROOT");
-         root.CreateRuntime();
-         if constexpr (CREATE_FLOW)
-            root.CreateFlow();
-         (root.LoadMod(modules), ...);
-         root.Reference(-1);
-         return Abandon(root);
+         return Thing {RootInit {}, CREATE_FLOW, LglsFwd(modules)...};
       }
 
+   private:
+      struct RootInit {};
+      Thing(RootInit, bool createFlow, CT::Text auto&&...modules) : Thing {} {
+         SetName("ROOT");
+         CreateRuntime();
+         if (createFlow)
+            CreateFlow();
+         (LoadMod(modules), ...);
+      }
+
+   public:
       LANGULUS_API(THINGS)
       bool RequiresRefresh() const noexcept;
 

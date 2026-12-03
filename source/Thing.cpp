@@ -192,6 +192,10 @@ namespace Langulus::Things
       // called. If it was on the managed heap, it would've been called 
       // from the Reference routine                                     
       Teardown();
+      // The owned flow and module factories can still hold this root in
+      // their contexts and descriptors. Destroy them before checking uses.
+      mFlow.Reset();
+      mRuntime.Reset();
 
       LglsAssumeDev(GetReferences() <= 1,
          "Can't teardown while this Thing is still used", " in ",

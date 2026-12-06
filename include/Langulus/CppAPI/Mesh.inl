@@ -564,22 +564,22 @@ namespace Langulus::Things
       if (found->template CastsTo<Math::Triangle3>(1, true)) {
          soughtDecayed.SetType<Math::Vec3>();
          found->ConvertTo(soughtDecayed);
-         return soughtDecayed;
+         return T {Absorb, Move(soughtDecayed)};
       }
       else if (found->template CastsTo<Math::Triangle2>(1, true)) {
          soughtDecayed.SetType<Math::Vec2>();
          found->ConvertTo(soughtDecayed);
-         return soughtDecayed;
+         return T {Absorb, Move(soughtDecayed)};
       }
       else if (found->template CastsTo<Math::Vec3>(1, true)) {
          soughtDecayed.SetType<Math::Vec3>();
          found->ConvertTo(soughtDecayed);
-         return soughtDecayed;
+         return T {Absorb, Move(soughtDecayed)};
       }
       else if (found->template CastsTo<Math::Vec2>(1, true)) {
          soughtDecayed.SetType<Math::Vec2>();
          found->ConvertTo(soughtDecayed);
-         return soughtDecayed;
+         return T {Absorb, Move(soughtDecayed)};
       }
 
       LglsError("Unsupported tag format");
@@ -597,17 +597,21 @@ namespace Langulus::Things
 
       if (indices->GetCount() == 1) {
          // Single index source will be used for all vertex tags        
-         return Disown((*indices)[0]);
+         if ((*indices)[0].template Is<Tag>())
+            return T {Absorb, (*indices)[0].template As<Tag>().GetData()};
+         return T {Absorb, Disown((*indices)[0])};
       }
 
       // Multiple index sequences for different streams                 
       // Each sequence should be kept in a corresponding tag            
-      T result;
-      indices->ForEachDeep([&result](T const& tag) noexcept {
-         result = tag;
-         return Loop::Break;
-      });
-      return result;
+      for (const auto& entry : *indices) {
+         if (entry.template Is<Tag>()) {
+            const auto& tag = entry.template As<Tag>();
+            if (tag.template IsTag<T>())
+               return T {Absorb, tag.GetData()};
+         }
+      }
+      return {};
    }
 
    /// Invoke 'call' with the required arguments                              

@@ -7,6 +7,7 @@
 ///                                                                           
 #pragma once
 #include "Art.hpp"
+#include <Langulus/Math/LOD.hpp>
 #include <Langulus/Rate.hpp>
 
 

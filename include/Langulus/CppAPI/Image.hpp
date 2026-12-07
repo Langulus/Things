@@ -7,6 +7,7 @@
 ///                                                                           
 #pragma once
 #include "Art.hpp"
+#include <Langulus/Math/LOD.hpp>
 #include <Langulus/Math/Color.hpp>
 #include <Langulus/Math/Scale.hpp>
 

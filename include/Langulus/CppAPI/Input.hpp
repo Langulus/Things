@@ -8,7 +8,7 @@
 #pragma once
 #include "../Thing.hpp"
 #include "../Part.hpp"
-#include "../Event.hpp"
+#include "../EventCore.hpp"
 #include <Langulus/TMap.hpp>
 #include <utility>
 

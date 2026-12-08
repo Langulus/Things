@@ -10,6 +10,7 @@
 #include "../Part.hpp"
 #include "../EventCore.hpp"
 #include <Langulus/TMap.hpp>
+#include <functional>
 #include <utility>
 
 
@@ -66,7 +67,17 @@ namespace Langulus::Things
    struct InputListener : virtual Input {
       using CTTI_Bases = Input;
       using CTTI_Producer = InputGatherer;
+
+   protected:
+      std::function<void(EventQueue const&)> mEventHandler;
+
+   public:
       
       InputListener() : Downcastable {this} {}
+
+      /// Register a native reaction to a batch of input events.
+      void SetEventHandler(std::function<void(EventQueue const&)> handler) {
+         mEventHandler = std::move(handler);
+      }
    };
 }

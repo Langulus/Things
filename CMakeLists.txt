@@ -24,7 +24,7 @@ file(GLOB_RECURSE
 # Build and install Things library												
 add_langulus_library(LangulusThings
    SOURCES  $<TARGET_OBJECTS:LangulusLogger>
-            $<TARGET_OBJECTS:LangulusRTTI>
+            $<TARGET_OBJECTS:LangulusPORI>
             $<TARGET_OBJECTS:LangulusFractalloc>
             $<TARGET_OBJECTS:LangulusPercist>
             $<TARGET_OBJECTS:LangulusAnnies>

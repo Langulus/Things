@@ -63,6 +63,9 @@ namespace Langulus
 
    /// Register all commonly used event types                                 
    void RegisterEvents() {
+      (void) MetaDataOf<Event>();
+      (void) MetaDataOf<EventState>();
+
       (void) MetaTagOf<Events::WindowClose>();
       (void) MetaTagOf<Events::WindowFileDrop>();
       (void) MetaTagOf<Events::WindowMouseHoverIn>();

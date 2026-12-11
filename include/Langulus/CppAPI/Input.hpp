@@ -34,6 +34,17 @@ namespace Langulus::Things
    using EventSignature = ::std::pair<RTTI::TMeta, EventState>;
    using EventQueue = TMapUnsorted<EventSignature, Event>;
 
+   inline void QueueInputEvent(EventQueue& queue, Event const& event) {
+      const auto signature = EventSignature {event.GetEvent(), event.GetEventState()};
+      if (auto found = queue.Find(signature)) {
+         found.GetVal().Concat(event.GetPayload());
+         if ((event.GetEventState().IsBegin() or event.GetEventState().IsEnd())
+         and event.GetTimestamp() > found.GetVal().GetTimestamp())
+            found.GetVal().SetTimestamp(event.GetTimestamp());
+      }
+      else queue.Merge(signature, event);
+   }
+
    ///                                                                        
    ///   Abstract input gatherer                                              
    struct InputGatherer : virtual Input {
@@ -49,16 +60,7 @@ namespace Langulus::Things
 
       /// Push an event to the queue                                          
       void PushEvent(Event const& e) {
-         const auto signature = EventSignature {e.GetEvent(), e.GetEventState()};
-         auto found = mEventQueue.Find(signature);
-         if (found) {
-            // Event-state pair already exists, merge payload           
-            found.GetVal().Concat(e.GetPayload());
-         }
-         else {
-            // Event-state pair doesn't exist yet                       
-            mEventQueue.Merge(signature, e);
-         }
+         QueueInputEvent(mEventQueue, e);
       }
    };
 
@@ -70,6 +72,7 @@ namespace Langulus::Things
 
    protected:
       std::function<void(EventQueue const&)> mEventHandler;
+      TMany<Event> mPendingEmits;
 
    public:
       
@@ -78,6 +81,11 @@ namespace Langulus::Things
       /// Register a native reaction to a batch of input events.
       void SetEventHandler(std::function<void(EventQueue const&)> handler) {
          mEventHandler = std::move(handler);
+      }
+
+      /// Queue one scoped event without merging repeated signatures.
+      void QueueEmit(Event const& event) {
+         mPendingEmits << event;
       }
    };
 }

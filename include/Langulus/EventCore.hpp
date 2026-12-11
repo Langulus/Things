@@ -223,6 +223,11 @@ namespace Langulus
          return StackRef<TimePoint, 3>();
       }
 
+      /// Set the timestamp at which the event was generated.
+      void SetTimestamp(TimePoint t) noexcept {
+         StackRef<TimePoint, 3>() = t;
+      }
+
       /// Get the payload of the event
       Many GetPayload() const noexcept {
          return Many {Langulus::Absorb, *this};
@@ -308,11 +313,6 @@ namespace Langulus
       }
 
 
-   private:
-      /// Set timestamp at which the event was generated
-      void SetTimestamp(TimePoint t) noexcept {
-         StackRef<TimePoint, 3>() = t;
-      }
    };
 
 }

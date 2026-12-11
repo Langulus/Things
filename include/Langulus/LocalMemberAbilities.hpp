@@ -17,6 +17,7 @@
 #include <Langulus/Verbs/Interpret.hpp>
 #include <Langulus/Verbs/Select.hpp>
 #include <Langulus/Verbs/Move.hpp>
+#include <Langulus/Verbs/Emit.hpp>
 
 #define LOCAL_LANGULUS_MEMBER_ABILITY_CONCEPT(VERB) \
    namespace Langulus::CTTI::LocalBridge { \
@@ -42,6 +43,7 @@ LOCAL_LANGULUS_MEMBER_ABILITY_CONCEPT(Associate)
 LOCAL_LANGULUS_MEMBER_ABILITY_CONCEPT(Interpret)
 LOCAL_LANGULUS_MEMBER_ABILITY_CONCEPT(Select)
 LOCAL_LANGULUS_MEMBER_ABILITY_CONCEPT(Move)
+LOCAL_LANGULUS_MEMBER_ABILITY_CONCEPT(Emit)
 
 // Each specialization must be on its own line: the ability index is derived
 // from the source location (HERE()) inside LglsImplementAbilitiesForConcept.
@@ -77,5 +79,9 @@ namespace Langulus::CTTI
 
    LglsImplementAbilitiesForConcept(LocalBridge::HasMemberMove, OF) {
       LOCAL_LANGULUS_MEMBER_ABILITY_BODY(Move)
+   };
+
+   LglsImplementAbilitiesForConcept(LocalBridge::HasMemberEmit, OF) {
+      LOCAL_LANGULUS_MEMBER_ABILITY_BODY(Emit)
    };
 }

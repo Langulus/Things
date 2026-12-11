@@ -11,7 +11,9 @@
 #include <Langulus/Verbs/Conjunct.hpp>
 #include <Langulus/Verbs/Interpret.hpp>
 #include <Langulus/CppAPI/AI.hpp>
+#include <Langulus/CppAPI/Input.hpp>
 #include <Langulus/Things/Hierarchy-Gather.inl>
+#include <unordered_set>
 
 #define LglsVerboseEnabled 1
 #include <Langulus/Logger/ToggleVerbose.hpp>
@@ -25,6 +27,46 @@
 
 namespace Langulus::Things
 {
+   static void EmitScoped(auto& origin, Verb& verb) {
+      if (verb.GetMass() < 0)
+         return;
+
+      TMany<Event> events;
+      const auto args = verb.GetRHS();
+      args.ForEachDeep([&](Many const& group) {
+         if (group.IsDeep())
+            return;
+
+         if (group.Is<Event>() and not group.IsSparse())
+            group.ForEach([&](Event const& event) { events << event; });
+         else if (group.Is<Tag>() and not group.IsSparse())
+            group.ForEach([&](Tag const& tag) { events << Event {tag}; });
+         else
+            LglsError("Emit expects events or event tags: ", group);
+      });
+      LglsAssert(events, "Emit requires at least one event");
+      for (Event const& event : events)
+         LglsAssert(event.GetEvent() and event.GetEventState().mState >= EventState::Point
+            and event.GetEventState().mState <= EventState::Hold, "Invalid event for emit");
+
+      std::unordered_set<InputListener*> delivered;
+      origin.template GatherParts<InputListener, Seek::HereAndBelow>().ForEach([&](InputListener* listener) {
+         if (delivered.insert(listener).second) {
+            for (Event const& event : events)
+               listener->QueueEmit(event);
+         }
+      });
+      verb.Done();
+   }
+
+   void Thing::Emit(Verb& verb) {
+      EmitScoped(*this, verb);
+   }
+
+   void Part::Emit(Verb& verb) {
+      EmitScoped(*this, verb);
+   }
+
    /// Interpret and execute a natural language prompt wherever possible in   
    /// the current context.                                                   
    ///   @param text text to execute                                          

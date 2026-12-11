@@ -46,6 +46,7 @@ namespace Langulus::Things
       Part& operator = (Part&&) noexcept = delete;
 
       void Select(Verb&);
+      void Emit(Verb&);
 
       virtual void Teardown();
       virtual void Refresh();

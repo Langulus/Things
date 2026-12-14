@@ -87,7 +87,7 @@ namespace Langulus::Things
          // Instantiate a type without any arguments                    
          if (stuff.Is(MetaDataOf<Thing>())) {
             // Instantiate a child Thing                                
-            output << CreateChild();
+            output << *CreateChild();
             LglsVerboseThing(Logger::Purple, "Output is now: ", output);
          }
          else if (stuff.Is(MetaDataOf<Runtime>())) {
@@ -126,7 +126,7 @@ namespace Langulus::Things
 
             if (target.Is(MetaDataOf<Thing>())) {
                // Instantiate a child Thing                             
-               output << CreateChild(tidy);
+               output << *CreateChild(tidy);
                LglsVerboseThing(Logger::Purple, "Output is now: ", output);
             }
             else if (target.Is(MetaDataOf<Runtime>())) {

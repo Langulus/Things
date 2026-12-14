@@ -6,6 +6,30 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
 #include "Common.hpp"
+#include <Langulus/SerializeText.hpp>
+
+
+TEST_CASE("Creating nested Things returns serializable child pointers") {
+   Thing root;
+   Verbs::Create create {Recipe::For<Thing>(
+      Tags::Name {"Child"_txt},
+      Recipe::For<Thing>(Tags::Name {"Grandchild"_txt})
+   )};
+
+   root.Create(create);
+
+   REQUIRE(create.IsDone());
+   REQUIRE(create.GetOutput().IsExact<Thing*>());
+   REQUIRE(create.GetOutput().GetCount() == 1);
+   auto child = create.GetOutput().As<Thing*>();
+   REQUIRE(child == root.GetChild());
+   REQUIRE(child->GetName() == "Child");
+   REQUIRE(child->GetChild()->GetName() == "Grandchild");
+
+   Text serialized;
+   REQUIRE(Serialize(create.GetOutput(), serialized));
+   REQUIRE(serialized == "#Child");
+}
 
 
 TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType,

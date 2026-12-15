@@ -22,28 +22,10 @@ file(GLOB_RECURSE
 )
 
 # Build and install Things library												
-add_langulus_library(LangulusThings
-   SOURCES  $<TARGET_OBJECTS:LangulusLogger>
-            $<TARGET_OBJECTS:LangulusRTTI>
-            $<TARGET_OBJECTS:LangulusFractalloc>
-            $<TARGET_OBJECTS:LangulusPercist>
-            $<TARGET_OBJECTS:LangulusAnnies>
-            $<TARGET_OBJECTS:LangulusFlow>
-            $<TARGET_OBJECTS:LangulusMath>
-            ${LANGULUS_THINGS_SOURCES}
-)
-
-target_include_directories(LangulusThings 
-   PUBLIC   include
-)
-
-target_link_libraries(LangulusThings
-   PUBLIC   LangulusMath
-            LangulusPercist
-)
-
-target_compile_definitions(LangulusThings
-   PRIVATE  LANGULUS_EXPORT_ALL
+add_langulus_component(LangulusThings
+   SOURCES ${LANGULUS_THINGS_SOURCES}
+   INCLUDE_DIRECTORIES include
+   COMPONENTS LangulusMath LangulusPercist
 )
 
 if(LANGULUS_OPTION_TESTING)

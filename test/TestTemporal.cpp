@@ -79,5 +79,5 @@ SCENARIO("Temporal flow") {
    }
 
    REQUIRE(memoryState.Assert());
-   REQUIRE_FALSE(Allocator::CollectGarbage(true));
+   REQUIRE_FALSE(Allocator::CollectGarbage());
 }

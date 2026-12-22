@@ -15,13 +15,10 @@
 #include <Langulus/Recipe.hpp>
 #include <Langulus/Code.hpp>
 #include <Langulus/Temporal.hpp>
-
+#include <Langulus/CT/Pooled.hpp>
 #include <Langulus/Verbs/Do.hpp>
 #include <Langulus/Verbs/Create.hpp>
 #include <Langulus/Verbs/Select.hpp>
-// LOCAL (not upstream): reflect Thing::Create/Select/... as abilities, so the
-// Flow executor can run `? create Thing(...)` in a Thing's context ("No ability
-// to create found for Thing" otherwise) - see LocalMemberAbilities.hpp
 #include <Langulus/LocalMemberAbilities.hpp>
 
 #define LglsVerboseEnabled 1

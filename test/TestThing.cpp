@@ -183,9 +183,12 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
          // Kept once in root.mPartsAmbiguous                           
          REQUIRE(part.GetUses() == 3);
 
-         REQUIRE(Allocator::Find(part.As<TestUnit1*>())->GetUses() == 3);
          REQUIRE(part.As<TestUnit1*>()->GetReferences() == 3);
-         REQUIRE(Allocator::Find(part.As<TestUnit1*>())->GetUses() == 3);
+         #if LANGULUS_FEATURE(MANAGED_MEMORY)
+            auto allocation = Allocator::Find(part.As<TestUnit1*>());
+            REQUIRE(allocation);
+            REQUIRE(allocation->GetUses() == 3);
+         #endif
          REQUIRE(it->GetOwners().GetCount() == 1);
          REQUIRE(it->GetOwners()[0] == &root);
          REQUIRE(it->GetReferences() == 3);
@@ -416,25 +419,33 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
          auto unitmemory = root.GetPart(0);
          REQUIRE(unitmemory);
          REQUIRE(unitmemory->GetReferences() == 2); // Creation reference was transferred to the Thing
-         auto allocation = Allocator::Find(unitmemory);
-         REQUIRE(allocation);
-         REQUIRE(allocation->GetUses() == 2); // Owned twice by Thing
+         #if LANGULUS_FEATURE(MANAGED_MEMORY)
+            auto allocation = Allocator::Find(unitmemory);
+            REQUIRE(allocation);
+            REQUIRE(allocation->GetUses() == 2); // Owned twice by Thing
+         #endif
          REQUIRE(unitmemory->GetReferences() == 2);
          auto removed = root.RemovePart(root.GetPart(0));
          REQUIRE(removed == 1);
          REQUIRE(root.GetParts().GetCount() == 1);
-         REQUIRE(nullptr == Allocator::Find(unitmemory));
+         #if LANGULUS_FEATURE(MANAGED_MEMORY)
+            REQUIRE(nullptr == Allocator::Find(unitmemory));
+         #endif
       }
 
       WHEN("Removing all local parts") {
-         auto unitmemory1 = root.GetPart(0);
-         auto unitmemory2 = root.GetPart(1);
+         #if LANGULUS_FEATURE(MANAGED_MEMORY)
+            auto unitmemory1 = root.GetPart(0);
+            auto unitmemory2 = root.GetPart(1);
+         #endif
          auto removed = root.RemoveParts();
 
          REQUIRE(removed == 2);
          REQUIRE(not root.GetParts());
-         REQUIRE(nullptr == Allocator::Find(unitmemory1));
-         REQUIRE(nullptr == Allocator::Find(unitmemory2));
+         #if LANGULUS_FEATURE(MANAGED_MEMORY)
+            REQUIRE(nullptr == Allocator::Find(unitmemory1));
+            REQUIRE(nullptr == Allocator::Find(unitmemory2));
+         #endif
       }
 
       /*WHEN("Replace local parts") {

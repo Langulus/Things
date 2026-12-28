@@ -178,16 +178,16 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
          REQUIRE(it->GetType() == MetaOf<TestUnit1>());
          REQUIRE(*it == part.As<TestUnit1*>());
 
-         // Kept once in `part`                                         
-         // Kept once in root.mPartsList                                
-         // Kept once in root.mPartsAmbiguous                           
-         REQUIRE(part.GetUses() == 3);
-
+         // The result and the two root indexes each reference the part.
          REQUIRE(part.As<TestUnit1*>()->GetReferences() == 3);
          #if LANGULUS_FEATURE(MANAGED_MEMORY)
+            REQUIRE(part.GetUses() == 3);
             auto allocation = Allocator::Find(part.As<TestUnit1*>());
             REQUIRE(allocation);
             REQUIRE(allocation->GetUses() == 3);
+         #else
+            // Only the result owns the allocation; the indexes reference the object.
+            REQUIRE(part.GetUses() == 1);
          #endif
          REQUIRE(it->GetOwners().GetCount() == 1);
          REQUIRE(it->GetOwners()[0] == &root);

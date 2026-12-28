@@ -197,9 +197,12 @@ namespace Langulus::Things
             const auto& prototype = tag.As<Recipe>();
             if (prototype.GetTarget() == MetaDataOf<Thing>()) {
                const auto n = verb.GetMass();
-               LglsAssert(n >= 1 and n <= std::numeric_limits<int>::max() and n == std::floor(n),
+               LglsAssert(n >= 1
+                  and n <= static_cast<double>(std::numeric_limits<int>::max())
+                  and n == std::floor(n),
                   "Expected a positive whole number of scene instances");
-               for (int i = 0; i < n; ++i) {
+               const auto count = static_cast<int>(n);
+               for (int i = 0; i < count; ++i) {
                   auto child = CreateChild();
                   Populate(**child, prototype.GetDescriptor());
                   verb << *child;

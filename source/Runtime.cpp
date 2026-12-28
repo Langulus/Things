@@ -434,10 +434,7 @@ namespace Langulus::Things
          return {};
       }
 
-      LglsDisableWarningPush
-      LglsDisableWarning_MicrosoftCast
-         library.mBoundary = RTTI::GetBoundaryOf(library.mEntry);
-      LglsDisableWarningPop
+      library.mBoundary = RTTI::GetBoundaryOf(reinterpret_cast<void const*>(library.mEntry));
 
       LglsAssert(library.mBoundary != RTTI::GetMainBoundary(),
          "Shared library reports main boundary");

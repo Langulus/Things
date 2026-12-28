@@ -15,7 +15,7 @@
 #include <Langulus/Things/Hierarchy-Gather.inl>
 #include <unordered_set>
 
-#define LglsVerboseEnabled 1
+#define LglsVerboseEnabled 0
 #include <Langulus/Logger/ToggleVerbose.hpp>
 
 #define LglsVerboseThing(...) \

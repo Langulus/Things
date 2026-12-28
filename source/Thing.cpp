@@ -10,7 +10,7 @@
 #include <Langulus/Temporal.hpp>
 #include <Langulus/Profiler.hpp>
 
-#define LglsVerboseEnabled 1
+#define LglsVerboseEnabled 0
 #include <Langulus/Logger/ToggleVerbose.hpp>
 
 #define LglsVerboseThing(...) \

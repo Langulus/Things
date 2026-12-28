@@ -9,7 +9,7 @@
 #include <Langulus/Thing.hpp>
 #include <Langulus/Things/Hierarchy-Seek.inl>
 
-#define LglsVerboseEnabled 1
+#define LglsVerboseEnabled 0
 #include <Langulus/Logger/ToggleVerbose.hpp>
 
 #define LglsVerboseThing(...) \

@@ -97,6 +97,14 @@ namespace Langulus::Things
       template<class T>
       void CreateInner(Many&, T const&);
 
+      #if not LANGULUS_FEATURE(MANAGED_MEMORY)
+         LANGULUS_API(THINGS) void KeepCreatedChild(Ref<Thing> const&);
+         LANGULUS_API(THINGS) static void KeepCreatedParts(Many&);
+         static void KeepCreatedPart(Annies::HandleMut);
+         LANGULUS_API(THINGS) static Many CreateLocalParts(Recipe const&);
+         void KeepPartAllocation(Part*, AllocationPtr);
+      #endif
+
    public:
       using Code = Flow::Code;
 
@@ -192,6 +200,9 @@ namespace Langulus::Things
             "Producing child (at ", GetReferences(), " references): ");
          Ref<Thing> newThing;
          newThing.New(this, Neat {LglsFwd(arguments)...});
+         #if not LANGULUS_FEATURE(MANAGED_MEMORY)
+            KeepCreatedChild(newThing);
+         #endif
          return newThing;
       }
 

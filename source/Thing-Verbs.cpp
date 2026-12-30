@@ -205,7 +205,7 @@ namespace Langulus::Things
                for (int i = 0; i < count; ++i) {
                   auto child = CreateChild();
                   Populate(**child, prototype.GetDescriptor());
-                  verb << *child;
+                  verb << Refer(child.GetHandle());
                }
                return;
             }
@@ -225,7 +225,8 @@ namespace Langulus::Things
    ///   @param verb selection verb                                           
    void Thing::Select(Verb& verb) {
       if (verb.GetCount() == 1 and verb.Is<DMeta>() and verb.As<DMeta>() == MetaDataOf<Thing>()) {
-         for (size_t i = 0; i < mChildren.GetCount(); ++i) verb << GetChild(i);
+         for (auto child : mChildren)
+            verb << Refer(child);
          return;
       }
       if (verb.GetCount() == 1 and verb.Is<Recipe>()) {
@@ -247,7 +248,17 @@ namespace Langulus::Things
                search(search, *scope, skip);
                skip = scope;
             }
-            if (match) verb << match;
+            if (match) {
+               #if not LANGULUS_FEATURE(MANAGED_MEMORY)
+                  if (match->mOwner) {
+                     if (const auto selected = match->mOwner->mChildren.Find(match)) {
+                        verb << Refer(selected);
+                        return;
+                     }
+                  }
+               #endif
+               verb << match;
+            }
             return;
          }
       }
@@ -272,13 +283,17 @@ namespace Langulus::Things
          if (type.Is(MetaDataOf<Thing>()))
             return Loop::Continue;
 
-         auto found = GetPartMeta(type);
-         if (not found) {
+         auto* parts = &mPartsList;
+         if (type) {
+            auto found = mPartsAmbiguous.Find(type);
+            parts = found ? &found.GetVal() : nullptr;
+         }
+         if (not parts or parts->IsEmpty()) {
             mismatch = true;
             return Loop::Break;
          }
 
-         selectedParts << found;
+         selectedParts << Refer(parts->GetHandle());
          return Loop::Continue;
       };
 
@@ -321,7 +336,7 @@ namespace Langulus::Things
 
                if (not localMismatch) {
                   // The part passes the test                           
-                  filteredSelectedComponents << part;
+                  filteredSelectedComponents << Refer(part);
                }
             }
 

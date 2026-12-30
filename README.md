@@ -7,13 +7,13 @@ Code that uses `Math::LOD` and includes `CppAPI/Art.hpp` or
 `CppAPI/Input.hpp` provides generic events but not the built-in `Events` and
 `Keys` types. Include `<Langulus/Event.hpp>` to use those types.
 
-When `LANGULUS_OPTION_MANAGED_MEMORY` is off, the hierarchy's raw pointer
-indexes do not keep child or part allocations alive. Retain the `Ref<Thing>`
-returned by `CreateChild()` and the `Many` returned by `CreatePart()` until the
-objects are detached or the hierarchy is destroyed. Build nested hierarchies
-explicitly this way: descriptor constructors that create children or parts
-discard the creation results and rely on managed memory, as does automatic
-child and part creation from scene descriptors.
+Things created from descriptors or scene files retain their children and
+locally created parts with or without managed memory. In unmanaged builds,
+locally created parts are returned as owning pointer results; use
+`As<PartType*>()` to read them in either build. Parts borrowed from a factory
+remain owned by that factory. Raw pointers to externally owned objects, such
+as stack objects passed to `AddChild()` or `AddPart()`, do not transfer
+ownership.
 
 `LoadScene(owner, path)` reads an ordered Flow `Thing(...)` descriptor from
 the runtime filesystem. Tags and parts belong to the current Thing; nested

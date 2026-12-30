@@ -52,7 +52,8 @@ namespace Langulus::Things
       //TODO temporary solution, figure out why a simple output << CreateData(Recipe{stuff}) isn't working
       auto appendData = [this, &output](Recipe const& recipe) {
          auto created = CreateData(recipe);
-         if (recipe.GetTarget().CastsTo(MetaDataOf<Part>())) {
+         #if LANGULUS_FEATURE(MANAGED_MEMORY)
+         if (recipe.GetTarget().CastsTo(MetaDataOf<Part>()) and not created.IsSparse()) {
             const auto partType = created.GetType();
             const auto referencer = partType.GetReferencer();
             LglsAssert(referencer, "Part creation result is not referencable");
@@ -60,10 +61,17 @@ namespace Langulus::Things
             const auto stride = partType.GetSize();
             for (size_t i = 0; i < created.GetCount(); ++i)
                referencer(parts + i * stride, -1);
-            output.Compose(Abandon(created));
          }
-         else
-            output.Compose(Abandon(created));
+         #endif
+         output.Compose(Abandon(created));
+      };
+
+      auto appendChild = [&output](Ref<Thing>&& child) {
+         #if LANGULUS_FEATURE(MANAGED_MEMORY)
+            output << *child;
+         #else
+            output.Compose(Refer(child.GetHandle()));
+         #endif
       };
 
       if constexpr (CT::Deep<T>) {
@@ -87,7 +95,7 @@ namespace Langulus::Things
          // Instantiate a type without any arguments                    
          if (stuff.Is(MetaDataOf<Thing>())) {
             // Instantiate a child Thing                                
-            output << *CreateChild();
+            appendChild(CreateChild());
             LglsVerboseThing(Logger::Purple, "Output is now: ", output);
          }
          else if (stuff.Is(MetaDataOf<Runtime>())) {
@@ -126,7 +134,7 @@ namespace Langulus::Things
 
             if (target.Is(MetaDataOf<Thing>())) {
                // Instantiate a child Thing                             
-               output << *CreateChild(tidy);
+               appendChild(CreateChild(tidy));
                LglsVerboseThing(Logger::Purple, "Output is now: ", output);
             }
             else if (target.Is(MetaDataOf<Runtime>())) {
@@ -165,7 +173,18 @@ namespace Langulus::Things
    size_t Thing::AddChild(Thing* entity) {
       LglsAssumeUser(entity, "Bad entity pointer");
 
-      const auto added = mChildren.Merge(entity);
+      const auto added = [&] {
+         if constexpr (TWOSIDED and not LANGULUS_FEATURE(MANAGED_MEMORY)) {
+            if (entity->mOwner and entity->mOwner != this) {
+               if (mChildren.Find(entity))
+                  return size_t {0};
+               const auto existing = entity->mOwner->mChildren.Find(entity);
+               LglsAssert(existing, "Child missing from its parent's hierarchy");
+               return mChildren.Insert(Refer(existing));
+            }
+         }
+         return mChildren.Merge(entity);
+      }();
       if constexpr (TWOSIDED) {
          if (added) {
             if (entity->mOwner != this) {
@@ -173,6 +192,10 @@ namespace Langulus::Things
                   entity->mOwner->RemoveChild<false>(entity);
 
                entity->mOwner = this;
+               #if not LANGULUS_FEATURE(MANAGED_MEMORY)
+                  entity->ResetRuntime(GetRuntime());
+                  entity->ResetFlow(GetFlow());
+               #endif
                entity->mRefreshRequired = true;
                LglsVerboseThing(entity, "'s owner overwritten");
             }
@@ -193,21 +216,25 @@ namespace Langulus::Things
    template<bool TWOSIDED>
    size_t Thing::RemoveChild(Thing* entity) {
       LglsAssumeUser(entity, "Bad entity pointer");
-      
-      const auto removed = mChildren.Erase(entity);
+
       if constexpr (TWOSIDED) {
-         if (removed) {
-            if (entity->mOwner == this) {
-               entity->mOwner = nullptr;
-               entity->mRefreshRequired = true;
-               LglsVerboseThing(entity, "'s owner overwritten");
-            }
+         const auto found = mChildren.Find(entity);
+         if (not found)
+            return 0;
 
-            LglsVerboseThing(entity, " removed from children");
+         if (entity->mOwner == this) {
+            entity->mOwner = nullptr;
+            #if not LANGULUS_FEATURE(MANAGED_MEMORY)
+               entity->ResetRuntime(nullptr);
+               entity->ResetFlow(nullptr);
+            #endif
+            entity->mRefreshRequired = true;
          }
+         LglsVerboseThing(entity, " removed from children");
+         return mChildren.EraseAt(found - mChildren.GetHandle());
       }
-
-      return removed;
+      else
+         return mChildren.Erase(entity);
    }
 
    /// Execute verb in this thing only, scanning parts for required abilities 
@@ -274,10 +301,19 @@ namespace Langulus::Things
 
       // We must guarantee, that no part is coupled to entities with    
       // different runtimes!                                            
-      for (auto const& owners : part->mOwners) {
-         LglsAssert(owners->GetRuntime() == GetRuntime(),
+      #if not LANGULUS_FEATURE(MANAGED_MEMORY)
+         AllocationPtr allocation = nullptr;
+      #endif
+      for (auto owner : part->mOwners) {
+         LglsAssert(owner->GetRuntime() == GetRuntime(),
             "Coupling a part to multiple runtimes is not allowed"
          );
+         #if not LANGULUS_FEATURE(MANAGED_MEMORY)
+            if (not allocation) {
+               if (const auto index = owner->mPartsList.Find(part))
+                  allocation = *index.GetEntries();
+            }
+         #endif
       }
 
       // Log self before part being added, it might change name         
@@ -293,6 +329,10 @@ namespace Langulus::Things
 
       mPartsList << part;
       AddPartBases(part, meta);
+      #if not LANGULUS_FEATURE(MANAGED_MEMORY)
+         if (allocation)
+            KeepPartAllocation(part, allocation);
+      #endif
       mRefreshRequired = true;
 
       LglsVerboseThing(
@@ -492,6 +532,13 @@ namespace Langulus::Things
       const DMeta type = recipe.GetTarget();
       const DMeta producer = type.GetProducer();
       Recipe descriptor = recipe;
+      auto takeOutput = [](auto& creator) -> Many {
+         Many result {Abandon(creator.GetOutput())};
+         #if not LANGULUS_FEATURE(MANAGED_MEMORY)
+            KeepCreatedParts(result);
+         #endif
+         return result;
+      };
 
       LglsVerboseThing(
          "Acting as producer context for making `", 
@@ -534,7 +581,7 @@ namespace Langulus::Things
             producers.EnableOr();
             auto creator = Verbs::Create{descriptor}.In(producers);
             if (creator.Run())
-               return Abandon(creator.GetOutput());
+               return takeOutput(creator);
 
             Logger::Error(
                "Failed to create `", Logger::PushDarkYellow, type, Logger::Pop,
@@ -554,7 +601,7 @@ namespace Langulus::Things
             producers.EnableOr();
             auto creator = Verbs::Create{descriptor}.In(producers);
             if (creator.Run())
-               return Abandon(creator.GetOutput());
+               return takeOutput(creator);
 
             Logger::Error(
                "Failed to create `", Logger::PushDarkYellow, type, Logger::Pop,
@@ -577,7 +624,7 @@ namespace Langulus::Things
             producers.EnableOr();
             auto creator = Verbs::Create{descriptor}.In(producers);
             if (creator.Run())
-               return Abandon(creator.GetOutput());
+               return takeOutput(creator);
 
             Logger::Error(
                "Failed to create abstract `", Logger::PushDarkYellow, type, Logger::Pop,
@@ -595,9 +642,13 @@ namespace Langulus::Things
          // such constructor is reflected. If it's a part, its          
          // constructor and descriptor are resposible for registering   
          // it with the parent via the Tags::Parent tag.                
+         #if not LANGULUS_FEATURE(MANAGED_MEMORY)
+            if (type.CastsTo(MetaDataOf<Part>()))
+               return CreateLocalParts(descriptor);
+         #endif
          auto creator = Verbs::Create{descriptor};
          if (creator.Run())
-            return Abandon(creator.GetOutput());
+            return takeOutput(creator);
       }
 
       throw Exception("Unable to create data");

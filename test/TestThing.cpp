@@ -9,7 +9,6 @@
 #include <Langulus/SerializeText.hpp>
 
 
-#if LANGULUS_FEATURE(MANAGED_MEMORY)
 TEST_CASE("Creating nested Things returns serializable child pointers") {
    Thing root;
    Verbs::Create create {Recipe::For<Thing>(
@@ -30,8 +29,11 @@ TEST_CASE("Creating nested Things returns serializable child pointers") {
    Text serialized;
    REQUIRE(Serialize(create.GetOutput(), serialized));
    REQUIRE(serialized == "#Child");
+
+   REQUIRE(root.RemoveChild(child) == 1);
+   CHECK(child->GetName() == "Child");
+   CHECK(child->GetChild()->GetName() == "Grandchild");
 }
-#endif
 
 
 TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType,
@@ -197,12 +199,15 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
             REQUIRE(allocation);
             REQUIRE(allocation->GetUses() == 3);
          #else
-            // Only the result owns the allocation; the indexes reference the object.
-            REQUIRE(part.GetUses() == 1);
+            REQUIRE(part.GetEntries()[0]->GetUses() == 3);
          #endif
          REQUIRE(it->GetOwners().GetCount() == 1);
          REQUIRE(it->GetOwners()[0] == &root);
          REQUIRE(it->GetReferences() == 3);
+
+         REQUIRE(root.RemovePart(part.As<TestUnit1*>()) == 1);
+         REQUIRE_FALSE(part.As<TestUnit1*>()->GetOwners());
+         REQUIRE(part.As<TestUnit1*>()->GetReferences() == 1);
       }
 
       WHEN("Adding a tag") {
@@ -255,9 +260,41 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
       }
    }
 
+   WHEN("Reparenting a child retained only by the hierarchy") {
+      Thing first, second;
+      first.CreateChild(Tags::Name {"child"_txt});
+      auto child = first.GetChild();
+
+      REQUIRE(second.AddChild(child) == 1);
+      CHECK(first.GetChildren().IsEmpty());
+      CHECK(second.GetChild() == child);
+      CHECK(child->GetName() == "child");
+      CHECK(child->GetOwner() == &second);
+      REQUIRE(second.RemoveChild(child) == 1);
+      CHECK(second.GetChildren().IsEmpty());
+   }
+
+   #if not LANGULUS_FEATURE(MANAGED_MEMORY)
+   WHEN("Detaching retained children from inherited runtime and flow") {
+      Ref<Thing> retained;
+      {
+         auto root = Thing::Root();
+         root.CreateFlow();
+         retained = root.CreateChild();
+         retained->CreateChild();
+         REQUIRE(retained->GetRuntime() == root.GetRuntime());
+         REQUIRE(retained->GetChild()->GetFlow() == root.GetFlow());
+         root.Reset();
+      }
+
+      CHECK_FALSE(retained->GetOwner());
+      CHECK(retained->GetRuntime() == nullptr);
+      CHECK(retained->GetChild()->GetFlow() == nullptr);
+   }
+   #endif
+
    WHEN("Creating a Thing hierarchy repeatedly") {
       for (int repeat = 0; repeat != 10; ++repeat) {
-         #if LANGULUS_FEATURE(MANAGED_MEMORY)
          TestType descriptor {
             Tags::Name {"Root"_txt},
             Recipe::For<Runtime>(),
@@ -275,24 +312,6 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
          };
 
          Thing root {Describe(descriptor)};
-         #else
-         // Declare owners before root, and descendants before their parents.
-         Many rootPart1, rootPart2, childPart1, childPart2;
-         Ref<Thing> grandchild1Owner, grandchild2Owner, child1Owner, child2Owner;
-         Thing root {Describe(TestType {
-            Tags::Name {"Root"_txt},
-            Recipe::For<Runtime>(),
-            Recipe::For<Temporal>()
-         })};
-         rootPart1 = root.CreatePart<TestUnit1>();
-         rootPart2 = root.CreatePart<TestUnit2>();
-         child1Owner = root.CreateChild(Tags::Name {"Child1"_txt});
-         child2Owner = root.CreateChild(Tags::Name {"Child2"_txt});
-         childPart1 = child1Owner->CreatePart<TestUnit1>();
-         childPart2 = child1Owner->CreatePart<TestUnit2>();
-         grandchild1Owner = child1Owner->CreateChild(Tags::Name {"GrandChild1"_txt});
-         grandchild2Owner = child1Owner->CreateChild(Tags::Name {"GrandChild2"_txt});
-         #endif
 
          REQUIRE(root.GetOwner() == nullptr);
          REQUIRE(root.GetRuntime() != nullptr);
@@ -307,8 +326,6 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
          // The stack root, its two children, and its two parts.
          REQUIRE(root.GetReferences() == 5);
 
-         constexpr int extraChildReference = LANGULUS_FEATURE(MANAGED_MEMORY) ? 0 : 1;
-
          auto child1 = root.GetChildren()[0];
          REQUIRE(child1->GetOwner() == &root);
          REQUIRE(child1->GetRuntime() == root.GetRuntime());
@@ -321,8 +338,8 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
          REQUIRE(child1->GetTags().GetCount() == 1);
          REQUIRE(child1->GetName() == "Child1");
 
-         // The parent's index, two parts, two children, and the unmanaged handle.
-         REQUIRE(child1->GetReferences() == 5 + extraChildReference);
+         // The parent's index, two parts, and two children.
+         REQUIRE(child1->GetReferences() == 5);
 
          auto child2 = root.GetChildren()[1];
          REQUIRE(child2->GetOwner() == &root);
@@ -335,7 +352,7 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
          REQUIRE(not child2->GetParts());
          REQUIRE(child2->GetTags().GetCount() == 1);
          REQUIRE(child2->GetName() == "Child2");
-         REQUIRE(child2->GetReferences() == 1 + extraChildReference);
+         REQUIRE(child2->GetReferences() == 1);
 
          auto grandchild1 = child1->GetChildren()[0];
          REQUIRE(grandchild1->GetOwner() == child1);
@@ -348,7 +365,7 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
          REQUIRE(not grandchild1->GetParts());
          REQUIRE(grandchild1->GetTags().GetCount() == 1);
          REQUIRE(grandchild1->GetName() == "GrandChild1");
-         REQUIRE(grandchild1->GetReferences() == 1 + extraChildReference);
+         REQUIRE(grandchild1->GetReferences() == 1);
 
          auto grandchild2 = child1->GetChildren()[1];
          REQUIRE(grandchild2->GetOwner() == child1);
@@ -361,12 +378,11 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
          REQUIRE(not grandchild2->GetParts());
          REQUIRE(grandchild2->GetTags().GetCount() == 1);
          REQUIRE(grandchild2->GetName() == "GrandChild2");
-         REQUIRE(grandchild2->GetReferences() == 1 + extraChildReference);
+         REQUIRE(grandchild2->GetReferences() == 1);
       }
    }
 
    GIVEN("A complex hierarchy with runtime, flow, parts, and tags") {
-      #if LANGULUS_FEATURE(MANAGED_MEMORY)
       TestType descriptor {
          Tags::Name {"Root"_txt},
          Recipe::For<Runtime>(),
@@ -393,20 +409,6 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
       };
 
       Thing root {Describe(descriptor)};
-      #else
-      Many part1, part2;
-      Ref<Thing> child1, child2, child3;
-      Thing root {Describe(TestType {
-         Tags::Name {"Root"_txt},
-         Recipe::For<Runtime>(),
-         Recipe::For<Temporal>()
-      })};
-      part1 = root.CreatePart<TestUnit1>();
-      part2 = root.CreatePart<TestUnit2>();
-      child1 = root.CreateChild(Tags::Name {"Child1"_txt});
-      child2 = root.CreateChild(Tags::Name {"Child2"_txt});
-      child3 = root.CreateChild(Tags::Name {"Child2"_txt});
-      #endif
 
       WHEN("Getting a local child by index") {
          auto child = root.GetChild(0);
@@ -452,23 +454,17 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
          REQUIRE(root.GetParts().GetCount() == 2);
          auto unitmemory = root.GetPart(0);
          REQUIRE(unitmemory);
+         REQUIRE(unitmemory->GetReferences() == 2);
          #if LANGULUS_FEATURE(MANAGED_MEMORY)
-            REQUIRE(unitmemory->GetReferences() == 2);
             auto allocation = Allocator::Find(unitmemory);
             REQUIRE(allocation);
             REQUIRE(allocation->GetUses() == 2); // Owned twice by Thing
-         #else
-            REQUIRE(unitmemory->GetReferences() == 3);
          #endif
          auto removed = root.RemovePart(unitmemory);
          REQUIRE(removed == 1);
          REQUIRE(root.GetParts().GetCount() == 1);
          #if LANGULUS_FEATURE(MANAGED_MEMORY)
             REQUIRE(nullptr == Allocator::Find(unitmemory));
-         #else
-            REQUIRE(unitmemory == part1.As<TestUnit1*>());
-            REQUIRE_FALSE(unitmemory->GetOwners());
-            REQUIRE(unitmemory->GetReferences() == 1);
          #endif
       }
 
@@ -484,9 +480,6 @@ TEST_CASE_TEMPLATE("Testing Thing with different kinds of descriptors", TestType
          #if LANGULUS_FEATURE(MANAGED_MEMORY)
             REQUIRE(nullptr == Allocator::Find(unitmemory1));
             REQUIRE(nullptr == Allocator::Find(unitmemory2));
-         #else
-            REQUIRE(part1.As<TestUnit1*>()->GetReferences() == 1);
-            REQUIRE(part2.As<TestUnit2*>()->GetReferences() == 1);
          #endif
       }
 

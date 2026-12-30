@@ -29,7 +29,7 @@ namespace Langulus::Things
    
    /// Descriptor-constructor                                                 
    ///   @param describe instructions for creating the thing                  
-   Thing::Thing(Describe&& describe) {
+   Thing::Thing(Describe&& describe) : Thing {} {
       if (describe) {
          LglsVerboseThingScoped("Creating from descriptor: ", describe.what);
          Many unused_sideeffects;
@@ -54,11 +54,12 @@ namespace Langulus::Things
    ///   @param parent the thing that owns this thing                         
    ///   @param descriptor instructions for creating the thing                
    Thing::Thing(Thing* parent, Neat const& descriptor)
-      : mOwner {parent}
+      : Thing {}
    {
       LglsVerboseThingScoped("Created manually");
 
       if (parent) {
+         mOwner = parent;
          parent->AddChild<false>(this);
          mRuntime = parent->GetRuntime();
          mFlow = parent->GetFlow();
@@ -83,6 +84,101 @@ namespace Langulus::Things
          );
       }
    }
+
+   #if not LANGULUS_FEATURE(MANAGED_MEMORY)
+   namespace {
+      void KeepAllocation(auto slot, AllocationPtr allocation) {
+         auto& current = DecvqAllCast(*slot.GetEntries());
+         if (not current) {
+            DecvqAllCast(allocation)->AddRef(1);
+            current = DecvqAllCast(allocation);
+         }
+         else
+            LglsAssumeDev(current == allocation, "Conflicting allocation entries");
+      }
+   }
+
+   void Thing::KeepCreatedChild(Ref<Thing> const& child) {
+      const auto index = mChildren.Find(*child);
+      LglsAssert(index, "Created child missing from its parent's hierarchy");
+      KeepAllocation(index, *child.GetEntries());
+   }
+
+   void Thing::KeepPartAllocation(Part* part, AllocationPtr allocation) {
+      const auto main = mPartsList.Find(part);
+      if (not main)
+         return;
+
+      KeepAllocation(main, allocation);
+      for (auto bucket : mPartsAmbiguous)
+         if (const auto index = bucket.GetVal().Find(part))
+            KeepAllocation(index, allocation);
+   }
+
+   void Thing::KeepCreatedPart(Annies::HandleMut slot) {
+      const auto entries = slot.GetEntries();
+      if (not entries or not *entries)
+         return;
+
+      auto part = slot.As<Part*>();
+      for (auto owner : part->mOwners)
+         owner->KeepPartAllocation(part, *entries);
+   }
+
+   void Thing::KeepCreatedParts(Many& result) {
+      if (not result or not result.IsSparse()
+      or not result.GetType().GetOrigin().CastsTo(MetaDataOf<Part>()))
+         return;
+
+      for (size_t i = 0; i != result.GetCount(); ++i)
+         KeepCreatedPart(result.GetHandle() + i);
+   }
+
+   Many Thing::CreateLocalParts(Recipe const& recipe) {
+      const auto type = recipe.GetTarget();
+      LglsAssert(recipe.GetCharge().mass >= 0, "Part creation requires a nonnegative mass");
+      const auto count = static_cast<size_t>(recipe.GetCharge().mass);
+      if (not count)
+         return {};
+
+      const Neat descriptor {recipe.GetDescriptor()};
+      const auto construct = type.GetDescribeConstructor();
+      LglsAssert(construct, "Part is not describe-constructible: ", type);
+
+      Many result;
+      for (size_t i = 0; i != count; ++i) {
+         auto allocation = Allocator::Allocate(type.GetAlignment(), pot_t(Roof2(type.GetSize())));
+         LglsAssert(allocation, "Unable to allocate a part: ", type);
+         auto data = allocation->GetBlockStart();
+         try {
+            construct(data, Describe(descriptor));
+         }
+         catch (...) {
+            Allocator::Deallocate(allocation);
+            throw;
+         }
+
+         if (i == 0) {
+            try {
+               result = Many::Typed(type.AddPtr());
+               result.InsertDefault(count);
+            }
+            catch (...) {
+               type.GetDestructor()(data);
+               Allocator::Deallocate(allocation);
+               throw;
+            }
+         }
+
+         // Transfer the initial object and allocation references to the result.
+         auto slot = result.GetHandle() + i;
+         *static_cast<void**>(slot.GetRawVoid()) = data;
+         *DecvqAllCast(slot.GetEntries()) = allocation;
+         KeepCreatedPart(slot);
+      }
+      return result;
+   }
+   #endif
 
    /// Move constructor                                                       
    ///   @attention owner is never moved, you're moving only the hierarchy    
@@ -376,8 +472,13 @@ namespace Langulus::Things
    /// Reset the entity, clearing all children, parts, tags                   
    void Thing::Reset() {
       // Decouple all children from this parent                         
-      for (auto child : mChildren)
+      for (auto child : mChildren) {
          child->mOwner.Reset();
+         #if not LANGULUS_FEATURE(MANAGED_MEMORY)
+            child->ResetRuntime(nullptr);
+            child->ResetFlow(nullptr);
+         #endif
+      }
 
       // Decouple all parts from this owner                             
       for (auto part : mPartsList)

@@ -14,7 +14,6 @@ namespace Langulus::Things
 {
    ///                                                                        
    ///   Abstract artificial intelligence module                              
-   ///                                                                        
    struct AIModule : virtual Module {
       using CTTI_Bases = Module;
       AIModule() : Downcastable {this}, Module {nullptr} {}
@@ -22,7 +21,6 @@ namespace Langulus::Things
 
    ///                                                                        
    ///   Abstract artificial intelligence part                                
-   ///                                                                        
    struct AIPart : virtual Part {
       using CTTI_Bases     = Part;
       using CTTI_Producer  = AIModule;
@@ -31,7 +29,6 @@ namespace Langulus::Things
 
    ///                                                                        
    ///   Abstract mind                                                        
-   ///                                                                        
    struct Mind : virtual AIPart {
       using CTTI_Bases = AIPart;
       Mind() : Downcastable {this} {}

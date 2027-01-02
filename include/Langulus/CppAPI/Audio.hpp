@@ -1,20 +1,34 @@
-/// SPDX-License-Identifier: GPL-3.0-or-later
+///                                                                           
+/// Langulus::Things                                                          
+/// Copyright (c) 2013 Dimo Markov <team@langulus.com>                        
+/// Part of the Langulus framework, see https://langulus.com                  
+///                                                                           
+/// SPDX-License-Identifier: GPL-3.0-or-later                                 
+///                                                                           
 #pragma once
-#include "Sound.hpp"
-#include <array>
+#include "Art-Sound.hpp"
+#include <Langulus/Math/Vector.hpp>
 
 namespace Langulus::Things
 {
-   using AudioVector = std::array<float, 3>;
-   enum class PlaybackMode { Buffered, Streamed };
-   enum class PlaybackState { Stopped, Playing, Paused };
+   enum class PlaybackMode {
+      Buffered,
+      Streamed
+   };
+   
+   enum class PlaybackState {
+      Stopped,
+      Playing,
+      Paused
+   };
 
+   ///                                                                        
+   ///   Abstract audio module                                                
    struct AudioModule : virtual Module {
       using CTTI_Bases = Module;
       AudioModule() : Downcastable {this}, Module {nullptr} {}
 
-      /// Right-handed coordinates; default forward is -Z and up is +Y.
-      virtual void SetListener(AudioVector position, AudioVector forward, AudioVector up) = 0;
+      virtual void SetListener(Math::Vec3 position, Math::Vec3 forward, Math::Vec3 up) = 0;
    };
 
    struct AudioSource : virtual Part {
@@ -26,10 +40,12 @@ namespace Langulus::Things
       virtual void Pause() = 0;
       virtual void Resume() = 0;
       virtual void Stop() = 0;
-      virtual PlaybackState GetState() const = 0;
-      /// Set a world-space position (mono sounds only); defaults to listener-relative.
-      virtual void SetPosition(AudioVector) = 0;
+      virtual auto GetState() const -> PlaybackState = 0;
       virtual void SetListenerRelative() = 0;
       virtual void SetGain(float) = 0;
+
+      /// Set a world-space position (mono sounds only)                       
+      /// Defaults to listener-relative.                                      
+      virtual void SetPosition(Math::Vec3) = 0;
    };
 }

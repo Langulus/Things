@@ -11,12 +11,12 @@
 
 #include <Langulus/CppAPI/Art.hpp>
 #include <Langulus/CppAPI/Audio.hpp>
-#include <Langulus/CppAPI/Clip.hpp>
 #include <Langulus/CppAPI/Graphics.hpp>
-#include <Langulus/CppAPI/Image.hpp>
 #include <Langulus/CppAPI/IO.hpp>
-#include <Langulus/CppAPI/Material.hpp>
-#include <Langulus/CppAPI/Mesh.hpp>
+#include <Langulus/CppAPI/Art-Image.hpp>
+#include <Langulus/CppAPI/Art-Material.hpp>
+#include <Langulus/CppAPI/Art-Mesh.hpp>
+#include <Langulus/CppAPI/Art-Sound.hpp>
 #include <Langulus/CppAPI/Physical.hpp>
 #include <Langulus/CppAPI/Platform.hpp>
 #include <Langulus/CppAPI/UI.hpp>
@@ -34,6 +34,7 @@
 #include <Langulus/Annies/Functional/Insert.hpp>
 #include <Langulus/Annies/Functional/ForEach.hpp>
 #include <Langulus/Annies/Functional/Assign.hpp>
+
 #if LANGULUS_OS(WINDOWS)
    #include <Windows.h>
 #endif
@@ -135,8 +136,8 @@ namespace Langulus::Things
       : mOwner {owner} {
       LglsVerbose(Info, this, ": Initializing...");
 
-      // Keep framework-owned interfaces in the stable boundary before
-      // loading modules that expose concrete implementations.
+      // Keep framework-owned interfaces in the stable boundary before  
+      // loading modules that expose concrete implementations.          
       (void)MetaDataOf<Module**>();
       (void)MetaDataOf<Thing>();
       (void)MetaDataOf<Module>();

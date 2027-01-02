@@ -6,7 +6,7 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
 #pragma once
-#include "Image.hpp"
+#include "Art-Image.hpp"
 #include <Langulus/Bytes.hpp>
 #include <Langulus/Math/Color.hpp>
 

@@ -8,6 +8,7 @@
 #pragma once
 #include <Langulus/Thing.hpp>
 #include <Langulus/Part.hpp>
+#include <Langulus/Math/Range.hpp>
 
 
 namespace Langulus::Things
@@ -75,6 +76,20 @@ namespace Langulus::Things
 
       Type mType = Directional;
       bool mCastShadows = true;
+   };
+
+   enum class ClipMode { KeepInside, KeepOutside };
+
+   ///                                                                        
+   /// Clips descendants in the local XY plane of the owning Thing.           
+   struct Clip : virtual Graphics {
+      using CTTI_Producer = Layer;
+      using CTTI_Bases = Graphics;
+      Clip() : Downcastable {this} {}
+
+      virtual void Configure(Math::Range2 const&, ClipMode) = 0;
+      virtual auto GetRectangle() const noexcept -> Math::Range2 = 0;
+      virtual auto GetMode() const noexcept -> ClipMode = 0;
    };
 }
 

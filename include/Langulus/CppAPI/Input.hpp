@@ -78,12 +78,12 @@ namespace Langulus::Things
       
       InputListener() : Downcastable {this} {}
 
-      /// Register a native reaction to a batch of input events.
+      /// Register a native reaction to a batch of input events.              
       void SetEventHandler(std::function<void(EventQueue const&)> handler) {
          mEventHandler = std::move(handler);
       }
 
-      /// Queue one scoped event without merging repeated signatures.
+      /// Queue one scoped event without merging repeated signatures.         
       void QueueEmit(Event const& event) {
          mPendingEmits << event;
       }
